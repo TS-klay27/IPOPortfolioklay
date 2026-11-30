@@ -47,6 +47,7 @@
 <section id="room" class="screen" aria-label="Kian's Room">
   <div class="r-view" id="view">
     <canvas id="room-canvas" tabindex="0" aria-label="Kian's Room, an isometric bedroom with a computer desk. Press Enter to use the computer and open KLUIVERT OS. Use the left and right arrow keys to rotate the view."></canvas>
+    <div class="room-objs" id="room-objs" role="group" aria-label="Things in the room"><button type="button" data-obj="bed">Rest on the bed</button><button type="button" data-obj="window">Look at the city</button><button type="button" data-obj="chair">Spin the chair</button></div>
     <div class="r-vignette"></div>
     <div class="r-grain"></div>
   </div>
@@ -55,6 +56,7 @@
     <div class="r-id">Kluivert Manuel Peralta Carrera<b>IT Systems &amp; Networks Student</b></div>
   </header>
   <div class="mon-hint" id="mon-hint" aria-hidden="true"><i></i><span id="mon-hint-text">CLICK THE MONITOR</span></div>
+  <div class="mon-hint obj-hint" id="obj-hint" aria-hidden="true"><i></i><span id="obj-hint-text"></span></div>
   <button class="btn primary enter-btn" type="button" id="enter-os">Use the computer · Enter KLUIVERT OS</button>
 </section>
 

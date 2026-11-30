@@ -1,0 +1,12 @@
+/* =======================================================================
+   KIAN'S ROOM — playful objects (bed, window, chair). Nothing here changes
+   the room at rest: only a label on hover/focus and short effects.
+   ======================================================================= */
+.obj-hint{pointer-events:none}
+.room-objs button{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* keyboard and screen readers; the canvas shows the focus */
+.r-view.hover-obj canvas{cursor:pointer}
+.room-z{position:absolute;z-index:4;pointer-events:none;font:800 22px/1 var(--mono);color:#bfe9ff;text-shadow:0 0 12px rgba(95,243,230,.7);animation:room-z 2.4s var(--ease) forwards}
+.room-z:nth-child(2n){font-size:16px}
+@keyframes room-z{0%{opacity:0;transform:translate(-50%,0) scale(.7)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx,20px)),-90px) scale(1.15)}}
+@media (prefers-reduced-motion:reduce){html:not(.motion-forced) .room-z{animation:room-z-still 1.8s ease forwards}}
+@keyframes room-z-still{0%,100%{opacity:0;transform:translate(-50%,-30px)}20%,70%{opacity:1}}

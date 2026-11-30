@@ -1,4 +1,20 @@
 {
+ "roomplay": {
+  "Things in the room": "Coses de l’habitació",
+  "Rest on the bed": "Descansar al llit",
+  "Look at the city": "Mirar la ciutat",
+  "Spin the chair": "Girar la cadira",
+  "SPIN THE CHAIR": "GIRA LA CADIRA",
+  "REST · Z Z Z": "DESCANSA · Z Z Z",
+  "NIGHT CITY": "CIUTAT NOCTURNA",
+  "Zzz… just five more minutes 😴": "Zzz… cinc minutets més 😴",
+  "Even sysadmins need to recharge 🔋": "Fins i tot els sysadmins necessiten recarregar 🔋",
+  "Do not disturb: compiling dreams…": "No molestar: compilant somnis…",
+  "The city never sleeps 🌃": "La ciutat no dorm mai 🌃",
+  "Wheee! 🌀": "Iuuuu! 🌀",
+  "Curious": "Curiós",
+  "Play with the bed, the window and the chair in Kian's Room.": "Juga amb el llit, la finestra i la cadira de Kian's Room."
+ },
  "fun": {
   "Wake up, Kluivert… 🟩": "Desperta, Kluivert… 🟩",
   "🎉 Thanks for stopping by!": "🎉 Gràcies per passar-hi!",

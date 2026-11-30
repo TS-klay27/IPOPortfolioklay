@@ -225,9 +225,12 @@ const Room = (() => {
   let paused = false, hover = false, frozen = false, fx = 0, fy = 0;
   let zoom = 1, fk = 0, act = 0, anim = null, down = null, onMonitorCb = () => {};
   const v = (x, y, z) => ({ x, y, z });
+  // Playful objects: while one of these runs the room is drawn live; at rest the cached layer is identical to before.
+  let objHover = null, rot = null, chairT0 = 0; const fxUntil = { city: 0, chair: 0 };
+  const effects = () => { const n = performance.now(); return n < fxUntil.city || n < fxUntil.chair; };
 
   /* ---- Projection & primitives (original) ---- */
-  function p(a) { return { x: w / 2 + (a.x * Math.cos(yaw) - a.z * Math.sin(yaw)) * s, y: h * cy0 + ((a.x * Math.sin(yaw) + a.z * Math.cos(yaw)) * .47 - a.y * .9) * s }; }
+  function p(a) { if (rot) { const dx = a.x - rot.cx, dz = a.z - rot.cz, c = Math.cos(rot.a), sn = Math.sin(rot.a); a = { x: rot.cx + dx * c - dz * sn, y: a.y, z: rot.cz + dx * sn + dz * c }; } return { x: w / 2 + (a.x * Math.cos(yaw) - a.z * Math.sin(yaw)) * s, y: h * cy0 + ((a.x * Math.sin(yaw) + a.z * Math.cos(yaw)) * .47 - a.y * .9) * s }; }
   function poly(points, color, stroke) { ctx.beginPath(); points.map(p).forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = .7; ctx.stroke(); } }
   function line(a, b, color, width = 1) { const c = p(a), d = p(b); ctx.save(); ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); ctx.restore(); }
   const colors = { top: '#275b58', left: '#123737', right: '#1b4544' };
@@ -235,6 +238,12 @@ const Room = (() => {
     if (typeof c === 'string') c = { top: c, left: c, right: c };
     const a = v(x - dx / 2, y, z - dz / 2), b = v(x + dx / 2, y, z - dz / 2), c1 = v(x + dx / 2, y, z + dz / 2), d = v(x - dx / 2, y, z + dz / 2);
     const up = q => v(q.x, y + dy, q.z);
+    if (rot) {
+      const area = f => { const q = f.map(p); let s2 = 0; for (let i = 0; i < q.length; i++) { const m = q[i], n = q[(i + 1) % q.length]; s2 += m.x * n.y - n.x * m.y; } return s2; };
+      const r0 = rot; rot = null; const ref = Math.sign(area([b, c1, up(c1), up(b)])); rot = r0;
+      [[b, c1, c.right], [c1, d, c.left], [d, a, c.right], [a, b, c.left]].forEach(([m, n, col]) => { const f = [m, n, up(n), up(m)]; if (Math.sign(area(f)) === ref) poly(f, col); });
+      poly([up(a), up(b), up(c1), up(d)], c.top); return;
+    }
     poly([b, c1, up(c1), up(b)], c.right); poly([c1, d, up(d), up(c1)], c.left); poly([up(a), up(b), up(c1), up(d)], c.top);
   }
   function plane(origin, u, z, draw) { const a = p(origin), b = p(v(origin.x + u.x, origin.y + u.y, origin.z + u.z)), c = p(v(origin.x + z.x, origin.y + z.y, origin.z + z.z)); ctx.save(); ctx.transform(b.x - a.x, b.y - a.y, c.x - a.x, c.y - a.y, a.x, a.y); draw(); ctx.restore(); }
@@ -272,7 +281,8 @@ const Room = (() => {
     plane(v(-5.66, 3.75, 4.95), v(0, 0, -3.33), v(0, -3.28, 0), () => {
       ctx.fillStyle = '#071522'; ctx.fillRect(0, 0, 1, 1);
       const g = ctx.createLinearGradient(0, 0, 1, 1); g.addColorStop(0, '#071b35'); g.addColorStop(.55, '#103a58'); g.addColorStop(1, '#241c4b'); ctx.fillStyle = g; ctx.fillRect(.035, .035, .93, .93);
-      for (let i = 0; i < 13; i++) { const x = .06 + i * .07, bh = .16 + (i % 5) * .13; ctx.fillStyle = i % 2 ? '#142d51' : '#0b263f'; ctx.fillRect(x, .92 - bh, .055, bh); for (let k = 0; k < 4; k++) { ctx.fillStyle = '#21d9e5'; ctx.fillRect(x + .012, .94 - bh + k * .045, .014, .018); } }
+      const party = performance.now() < fxUntil.city, beat = Math.floor(time * 9);
+      for (let i = 0; i < 13; i++) { const x = .06 + i * .07, bh = .16 + (i % 5) * .13; ctx.fillStyle = i % 2 ? '#142d51' : '#0b263f'; ctx.fillRect(x, .92 - bh, .055, bh); for (let k = 0; k < 4; k++) { if (party && (i * 7 + k * 3 + beat) % 4 === 0) continue; ctx.fillStyle = party ? ['#21d9e5', '#a78bfa', '#ffd58f', '#5ff3e6'][(i + k + beat) % 4] : '#21d9e5'; ctx.fillRect(x + .012, .94 - bh + k * .045, .014, .018); } }
       ctx.strokeStyle = '#22f0d0'; ctx.lineWidth = .018; ctx.strokeRect(.02, .02, .96, .96); ctx.fillStyle = '#8a5cff'; ctx.fillRect(.49, 0, .018, 1); ctx.fillRect(0, .49, 1, .018);
       // Glass reflection
       const r = ctx.createLinearGradient(0, 0, 1, .6); r.addColorStop(0, 'rgba(255,255,255,.07)'); r.addColorStop(.35, 'rgba(255,255,255,0)'); ctx.fillStyle = r; ctx.fillRect(.035, .035, .93, .93);
@@ -397,6 +407,11 @@ const Room = (() => {
     fanPanel(); deskTail();
   }
   function chair() {
+    const now = performance.now(), ct = now < fxUntil.chair ? (now - chairT0) / 1100 : -1;   // only while a spin was asked for
+    if (ct >= 0 && ct < 1) rot = { cx: 0, cz: 1.85, a: easeIO(ct) * Math.PI * 2 };
+    try { chairParts(); } finally { rot = null; }
+  }
+  function chairParts() {
     box(0, .1, 1.85, 1.7, .12, .16, { top: '#28334d', left: '#0a1020', right: '#171f34' }); box(0, .1, 1.85, .16, .12, 1.55, '#111827'); box(0, .2, 1.85, .15, .7, .15, '#202b42');
     box(0, .9, 1.9, 1.6, .26, 1.55, { top: '#303f65', left: '#111a2e', right: '#202d4c' });
     box(0, 1.05, 1.18, 1.6, 1.65, .24, { top: '#1b2947', left: '#0b1222', right: '#111d36' }); box(0, 2.68, 1.18, 1.14, .28, .24, '#25365c');
@@ -434,6 +449,33 @@ const Room = (() => {
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(c.x - r, c.y - r, r * 2, r * 2); ctx.restore();
   }
 
+  // Playful objects: world-space bounds (for hit tests), a label anchor and a halo centre.
+  const OBJ = {
+    chair: { b: [-1.0, 1.0, 0, 2.96, 1.0, 2.7], top: v(0, 3.1, 1.5), c: v(0, 1.4, 1.85), label: 'SPIN THE CHAIR' },
+    bed: { b: [-4.65, -.75, 0, 1.9, -4.95, 1.25], top: v(-2.7, 2.2, -2.6), c: v(-2.7, 1, -1.75), label: 'REST · Z Z Z' },
+    window: { b: [-5.7, -5.6, .47, 3.75, 1.62, 4.95], top: v(-5.66, 4.1, 3.3), c: v(-5.66, 2.1, 3.3), label: 'NIGHT CITY' },
+  };
+  // In front of the chair and the window, these block them: desk top with its legs, the PC tower, the monitor's back.
+  const BLOCK = [[-3.2, 3.2, 0, 1.88, 2.85, 5.05], [-3.15, -2.29, 1.87, 3.66, 3.34, 4.76], [-1.15, 1.91, 2.2, 3.94, 4.4, 4.8]];
+  function hull(bb) {
+    const pts = []; for (const x of [bb[0], bb[1]]) for (const y of [bb[2], bb[3]]) for (const z of [bb[4], bb[5]]) pts.push(toScreen(v(x, y, z)));
+    pts.sort((a, b) => a.x - b.x || a.y - b.y); const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], hi = [];
+    for (const q of pts) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of pts.slice().reverse()) { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+    return lo.slice(0, -1).concat(hi.slice(0, -1));
+  }
+  function inside(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; }
+  function hitObj(x, y) {
+    if (zoom > 1.01 || act > 0 || BLOCK.some(bb => inside(hull(bb), x, y))) return null;
+    for (const k of ['chair', 'bed', 'window']) if (inside(hull(OBJ[k].b), x, y)) return k;
+    return null;
+  }
+  function objGlow() {
+    if (!objHover) return; const c = p(OBJ[objHover].c), r = s * (objHover === 'window' ? 2.6 : 2.2);
+    const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r); g.addColorStop(0, 'rgba(42,214,205,.16)'); g.addColorStop(1, 'rgba(42,214,205,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = g; ctx.fillRect(c.x - r, c.y - r, r * 2, r * 2); ctx.restore();
+  }
+
   /* ---- Camera (dolly toward the monitor) ---- */
   const MON = { c: v(.38, 3.16, 4.565), TL: v(-1.05, 3.72, 4.565), TR: v(1.81, 3.72, 4.565), BL: v(-1.05, 2.6, 4.565), F: [v(-1.05, 3.72, 4.765), v(1.81, 3.72, 4.765), v(1.81, 2.6, 4.765), v(-1.05, 2.6, 4.765)] };
   function monCenter() { const q = p(MON.c); return { x: q.x + fx, y: q.y + fy }; }
@@ -460,13 +502,13 @@ const Room = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     const settled = Math.abs(target - yaw) < .0006;
     if (settled) yaw = target;
-    const live = zoom > 1.0005 || !settled;
+    const live = zoom > 1.0005 || !settled || effects();
     ctx.save();
     if (zoom > 1.0005) { const F = focusPoint(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); ctx.translate(-F.x, -F.y); }
     ctx.translate(fx, fy);
     if (!live) { ensureLayer(); ctx.drawImage(layer, 0, 0, w, h); monitorFaces(); fanPanel(); deskTail(); }
     else drawStatic();
-    glow();
+    glow(); objGlow();
     ctx.restore();
     if (act > 0) { // the room dims around the activating screen
       const M = toScreen(MON.c), r0 = Math.min(w, h) * .3, r1 = Math.max(w, h) * .85;
@@ -479,8 +521,12 @@ const Room = (() => {
     placeHint();
   }
   let hintOk = true;
+  const objHint = $('#obj-hint'), objHintText = $('#obj-hint-text');
   function placeHint() {
-    const show = hintOk && !paused && !anim && zoom < 1.01 && act === 0;
+    const oShow = !!objHover && hintOk && !paused && !anim && zoom < 1.01 && act === 0;
+    objHint.classList.toggle('show', oShow); objHint.classList.toggle('hot', oShow);
+    if (oShow) { const q = toScreen(OBJ[objHover].top); objHint.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,calc(-100% - 20px))`; }
+    const show = hintOk && !paused && !anim && zoom < 1.01 && act === 0 && !objHover;
     hint.classList.toggle('show', show); hint.classList.toggle('hot', hover);
     if (!show) return;
     const q = toScreen(v(.38, 4.05, 4.6));
@@ -502,7 +548,7 @@ const Room = (() => {
       render();
     }
     const idle = reduced() && !anim && Math.abs(target - yaw) < .0006;
-    if (anim || (!paused && !idle)) raf = requestAnimationFrame(frame);
+    if (anim || (!paused && (!idle || effects()))) raf = requestAnimationFrame(frame);
   }
   function stepAnim(now) {
     const a = anim, t = clamp((now - a.t0) / a.ms), e = easeIO(t);
@@ -529,6 +575,25 @@ const Room = (() => {
 
   /* ---- Input ---- */
   function setHover(v2) { if (v2 === hover) return; hover = v2; view.classList.toggle('hover-mon', v2); render(); }
+  let objT = 0;
+  function setObj(k) { if (k === objHover) return; objHover = k; view.classList.toggle('hover-obj', !!k); if (k) objHintText.textContent = I18n.t(OBJ[k].label); render(); }
+  const NAP = ['Zzz… just five more minutes 😴', 'Even sysadmins need to recharge 🔋', 'Do not disturb: compiling dreams…'];
+  let napI = 0;
+  function zzz() {
+    const q = toScreen(v(-2.7, 1.5, -3.95)), r = view.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+    ['Z', 'z', 'Z'].forEach((t, i) => { const e = document.createElement('span'); e.className = 'room-z'; e.textContent = t; e.style.left = (q.x + c.left - r.left + i * 14) + 'px'; e.style.top = (q.y + c.top - r.top - i * 6) + 'px'; e.style.setProperty('--dx', (10 + i * 12) + 'px'); e.style.animationDelay = (i * .35) + 's'; e.addEventListener('animationend', () => e.remove()); view.append(e); });
+  }
+  function play(k) {
+    if (frozen || zoom > 1.01) return;
+    Ach.step('curious', k); const now = performance.now(), move = Motion.on();
+    if (k === 'bed') { zzz(); toast(I18n.t(NAP[napI++ % NAP.length])); }
+    else if (k === 'window') { toast(I18n.t('The city never sleeps 🌃')); if (move) { fxUntil.city = now + 3200; last = now; wake(); } }
+    else if (k === 'chair') { toast(I18n.t('Wheee! 🌀')); if (move && now > fxUntil.chair) { chairT0 = now; fxUntil.chair = now + 1150; last = now; wake(); } }
+  }
+  $$('#room-objs button').forEach(b => {
+    b.addEventListener('focus', () => setObj(b.dataset.obj)); b.addEventListener('blur', () => setObj(null));
+    b.addEventListener('click', () => play(b.dataset.obj));
+  });
   canvas.addEventListener('pointerdown', e => { if (e.button !== 0 || frozen) return; down = { x: e.clientX, y: e.clientY, yaw: target, moved: false, id: e.pointerId }; });
   canvas.addEventListener('pointermove', e => {
     if (frozen) return;
@@ -539,14 +604,19 @@ const Room = (() => {
       if (down.moved) { target = clamp(down.yaw + dx * .002, .35, 1.08); wake(); }
       return;
     }
-    if (e.pointerType === 'mouse') setHover(hitMonitor(e.clientX - r.left, e.clientY - r.top));
+    if (e.pointerType === 'mouse') { const x = e.clientX - r.left, y = e.clientY - r.top, m = hitMonitor(x, y); setHover(m); setObj(m ? null : hitObj(x, y)); }
   });
   ['pointerup', 'pointercancel'].forEach(ev => canvas.addEventListener(ev, e => {
     if (!down) return; const moved = down.moved; down = null; if (moved || frozen) return;
     const r = canvas.getBoundingClientRect();
-    if (hitMonitor(e.clientX - r.left, e.clientY - r.top)) onMonitorCb();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    if (hitMonitor(x, y)) { setObj(null); onMonitorCb(); return; }
+    const k = hitObj(x, y); if (!k) { setObj(null); return; }
+    // Touch: the first tap shows the label, a second tap on the same object plays it.
+    if (e.pointerType !== 'mouse' && objHover !== k) { setObj(k); clearTimeout(objT); objT = setTimeout(() => setObj(null), 3500); return; }
+    play(k);
   }));
-  canvas.addEventListener('pointerleave', () => setHover(false));
+  canvas.addEventListener('pointerleave', e => { setHover(false); if (e.pointerType === 'mouse') setObj(null); });
   canvas.addEventListener('keydown', e => {
     if (frozen) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); target = clamp(target + (e.key === 'ArrowLeft' ? -.08 : .08), .35, 1.08); wake(); }
@@ -628,6 +698,7 @@ const Ach = (() => {
   const LIST = [
     ['boot', 'Hello, world', 'Boot KLUIVERT OS.'],
     ['room', 'Welcome home', "Step into Kian's Room."],
+    ['curious', 'Curious', "Play with the bed, the window and the chair in Kian's Room.", 3],
     ['tour', 'Grand tour', 'Open all six apps.', 6],
     ['cv', 'Recruiter mode', 'Open the Resume.'],
     ['cert', 'Certified', 'Preview a certificate.'],
