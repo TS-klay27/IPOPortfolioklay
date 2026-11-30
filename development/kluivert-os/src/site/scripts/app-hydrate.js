@@ -58,6 +58,7 @@
         const img = $('img', v), small = $('small', v), strong = $('strong', v), [open, dl] = $$('.acts a', v);
         if (list.length < 2) $$('.nav', v).forEach(n => { n.style.visibility = 'hidden'; });
         const show = n => {
+          Ach.unlock('cert');
           i = (n + list.length) % list.length; const c = list[i], src = $('.cert-prev img', c), f = c.dataset.f;
           img.src = src.src; img.alt = src.alt; img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
           small.textContent = `${String(+c.dataset.i + 1).padStart(2, '0')} · ${c.dataset.cat.replace(/&amp;/g, '&')} · ${i + 1} / ${list.length}`; strong.textContent = $('h3', c).textContent;
@@ -102,6 +103,7 @@
       const seen = new Set();
       const paint = cur => {
         $$('[data-explored-count]', root).forEach(e => { e.textContent = seen.size + ' / ' + (tabs.length - 1); });
+        if (seen.size >= tabs.length - 1) Ach.unlock('habits');
         $$('.hx-jbar i', root).forEach(i => { const n = +i.dataset.j; i.classList.toggle('seen', seen.has(n)); i.classList.toggle('cur', n === cur); });
         tabs.forEach((t, n) => t.classList.toggle('seen', seen.has(n)));
         $$('.hx-chap', root).forEach(c => c.classList.toggle('seen', seen.has(+c.dataset.go)));
@@ -187,11 +189,13 @@
         ['ping kluivert', L('check if I am online', 'comprobar si estoy en línea', 'comprovar si estic en línia')],
         ['traceroute kluivert', L('follow the route to me', 'seguir la ruta hasta mí', 'seguir la ruta fins a mi')],
         ['lang en|es|ca', L('change the language', 'cambiar el idioma', 'canviar l’idioma')],
+        ['achievements', L('your progress exploring this portfolio', 'tu progreso explorando este portfolio', 'el teu progrés explorant aquest portfolio')],
         ['history · clear · exit', L('previous commands · clean screen · close', 'comandos anteriores · limpiar · cerrar', 'ordres anteriors · netejar · tancar')],
       ];
-      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello'];
+      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello', 'achievements'];
       const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
       const openApp = (name, quiet) => {
+        if ((name || '').toLowerCase() === 'achievements') { Ach.show(); return; }
         const r = APP[(name || '').toLowerCase().replace(/\/$/, '')];
         if (!r) { print(L(`open: no such app: ${h(name || '')}. Apps: about, resume, certificates, projects, 7hhep, contact, game`, `open: no existe la app: ${h(name || '')}. Apps: about, resume, certificates, projects, 7hhep, contact, game`, `open: no existeix l’app: ${h(name || '')}. Apps: about, resume, certificates, projects, 7hhep, contact, game`), 'err'); return; }
         if (!quiet) print(L('Opening', 'Abriendo', 'Obrint') + ` <span class="tm-acc">${h(r === 'arcade' ? 'KPC GAME' : r === 'lab' ? "Kian's Room" : I18n.t(APPS[r].title))}</span>…`, 'ok');
@@ -237,7 +241,7 @@
         async ping(a) {
           const host = (a[0] || 'kluivert').toLowerCase();
           if (!['kluivert', 'kluivert.local', 'localhost', '127.0.0.1', 'kmp'].includes(host)) { print(`ping: ${h(host)}: ${L('this sandbox only reaches kluivert.local 😉', 'este entorno solo llega a kluivert.local 😉', 'aquest entorn només arriba a kluivert.local 😉')}`, 'warn'); return; }
-          print('PING kluivert.local (10.27.3.6) 56(84) bytes of data.', 'dim');
+          print('PING kluivert.local (10.27.3.6) 56(84) bytes of data.', 'dim'); Ach.step('net', 'ping');
           let n = 0;
           for (let i = 1; i <= 4; i++) { await pause(420); if (cancel) break; print(`64 bytes from kluivert.local (10.27.3.6): icmp_seq=${i} ttl=64 time=${(0.3 + Math.random() * 1.6).toFixed(2)} ms`); n++; }
           print(`--- kluivert.local ping statistics ---\n${n} packets transmitted, ${n} received, 0% packet loss`, 'dim');
@@ -245,7 +249,7 @@
         },
         async traceroute(a) {
           const hops = [['your-browser', '127.0.0.1'], ['github-pages.edge', '185.199.108.153'], ['lloret-de-mar.gw', '10.17.31.1'], ['institut-sa-palomera.smx', '10.20.25.1'], ['kians-room.lan', '192.168.27.1'], ['kluivert.local', '10.27.3.6']];
-          print(`traceroute to kluivert.local (10.27.3.6), ${hops.length} hops max`, 'dim');
+          print(`traceroute to kluivert.local (10.27.3.6), ${hops.length} hops max`, 'dim'); Ach.step('net', 'trace');
           for (let i = 0; i < hops.length; i++) { await pause(380); if (cancel) break; const ms = (2 + i * 3.1 + Math.random() * 2).toFixed(1); print(`${String(i + 1).padStart(2)}  ${h(hops[i][0])} (${hops[i][1]})  ${ms} ms${i === hops.length - 1 ? '  ✔' : ''}`, i === hops.length - 1 ? 'ok' : ''); }
           if (!cancel) print(L('Destination reached. The last hop is a student who loves networks. 🌐', 'Destino alcanzado. El último salto es un estudiante al que le encantan las redes. 🌐', 'Destinació assolida. L’últim salt és un estudiant a qui li encanten les xarxes. 🌐'), 'dim');
         },
@@ -264,7 +268,7 @@
             const p = print(`[sudo] ${L('password for guest', 'contraseña para guest', 'contrasenya per a guest')}: `, 'dim');
             for (let i = 0; i < 8 && !cancel; i++) { await pause(90); p.textContent += '•'; }
             await pause(300); if (cancel) return;
-            print(L('✔ Access granted. Excellent decision. 🎉', '✔ Acceso concedido. Excelente decisión. 🎉', '✔ Accés concedit. Excel·lent decisió. 🎉'), 'ok');
+            Ach.unlock('sudo'); print(L('✔ Access granted. Excellent decision. 🎉', '✔ Acceso concedido. Excelente decisión. 🎉', '✔ Accés concedit. Excel·lent decisió. 🎉'), 'ok');
             await pause(700); if (!cancel) openApp('contact');
             return;
           }
@@ -275,10 +279,14 @@
           print(L('rm: permission denied — KLUIVERT OS protects its files 🛡️', 'rm: permiso denegado — KLUIVERT OS protege sus archivos 🛡️', 'rm: permís denegat — KLUIVERT OS protegeix els seus fitxers 🛡️'), 'err');
           if (Motion.on()) { root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake'); }
         },
+        achievements() {
+          Ach.LIST.forEach(([id, t, d, , secret]) => { const on = Ach.has(id), hide = secret && !on; print(`<span class="${on ? 'tm-ok' : 'tm-dim'}">${on ? '✔' : '·'}</span> ${hide ? '???' : `<span class="${on ? 'tm-k' : ''}">${h(I18n.t(t))}</span>`} <span class="tm-dim">— ${h(I18n.t(hide ? 'Hidden achievement' : d))}</span>`); });
+          print(`<span class="tm-k">${Ach.count()} / ${Ach.total}</span> · ` + cmd('open achievements', L('view all', 'ver todos', 'veure’ls tots')));
+        },
         coffee() { print(L('☕ Brewing… ERROR 418: I’m a teapot.', '☕ Preparando… ERROR 418: soy una tetera.', '☕ Preparant… ERROR 418: soc una tetera.'), 'warn'); },
         hello() { print(L('Hi! 👋 Thanks for visiting. Try ', '¡Hola! 👋 Gracias por pasarte. Prueba ', 'Hola! 👋 Gràcies per passar-hi. Prova ') + cmd('neofetch') + ' · ' + cmd('sudo hire kluivert')); },
       };
-      const ALIAS = { hi: 'hello', hola: 'hello', man: 'help', '?': 'help', dir: 'ls', cls: 'clear', quit: 'exit', logout: 'exit' };
+      const ALIAS = { ach: 'achievements', trophies: 'achievements', hi: 'hello', hola: 'hello', man: 'help', '?': 'help', dir: 'ls', cls: 'clear', quit: 'exit', logout: 'exit' };
       async function run(raw) {
         const line = raw.trim(); print(PS + h(line), 'in');
         if (!line) return;
@@ -292,7 +300,7 @@
           print(near && near[1] <= 2 ? L('Did you mean ', '¿Quisiste decir ', 'Volies dir ') + cmd(near[0]) + '?' : L('Type ', 'Escribe ', 'Escriu ') + cmd('help'), 'dim');
           return;
         }
-        busy = true; cancel = false; inp.disabled = true;
+        Ach.unlock('term'); busy = true; cancel = false; inp.disabled = true;
         try { await f(a, rest); } finally { busy = false; cancel = false; inp.disabled = false; if (root.isConnected) inp.focus({ preventScroll: true }); }
       }
       form.addEventListener('submit', e => { e.preventDefault(); if (busy) return; const v = inp.value; inp.value = ''; run(v); });

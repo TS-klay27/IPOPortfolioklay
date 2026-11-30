@@ -617,6 +617,93 @@ const Boot = (() => {
 /* =======================================================================
    KLUIVERT OS — desktop, windows, taskbar
    ======================================================================= */
+/* =======================================================================
+   ACHIEVEMENTS — small rewards for exploring. Progress lives in this
+   browser only (localStorage); nothing is sent anywhere. Unlocks show a
+   short notice; the desktop widget, the K menu and the Terminal list them.
+   Text is written in English and translated by I18n like the rest.
+   ======================================================================= */
+const Ach = (() => {
+  const LIST = [
+    ['boot', 'Hello, world', 'Boot KLUIVERT OS.'],
+    ['room', 'Welcome home', "Step into Kian's Room."],
+    ['tour', 'Grand tour', 'Open all six apps.', 6],
+    ['cv', 'Recruiter mode', 'Open the Resume.'],
+    ['cert', 'Certified', 'Preview a certificate.'],
+    ['habits', 'Highly effective', 'Explore all six habits in 7HHEP.EXE.'],
+    ['game', 'Player one', 'Launch KPC GAME.'],
+    ['level', 'Level up', 'Clear a level in KPC GAME.'],
+    ['zone', 'Zone master', 'Clear the first zone of KPC GAME.'],
+    ['term', "I'm in", 'Run a command in the Terminal.'],
+    ['net', 'Network engineer', 'Ping and traceroute kluivert.', 2],
+    ['lang', 'Polyglot', 'Switch the language.'],
+    ['contact', "Let's talk", 'Reach out by email or phone.'],
+    ['sudo', 'Hired!', 'Find the hidden sudo command.', 0, true],
+    ['idle', 'Shh… they’re playing', 'Watch the desktop icons play.', 0, true],
+  ];
+  const HINT = { sudo: 'Hint: the Terminal has superpowers.', idle: 'Hint: sometimes doing nothing is the answer.' };
+  const KEY = 'kos-ach', PARTS = 'kos-ach-parts', GAME = 'kpc-shift-protocol-v1';
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
+  let got = load(KEY), parts = load(PARTS);
+  const subs = new Set(), queue = []; let showing = false;
+  const count = () => LIST.filter(a => got[a[0]]).length;
+  const notify = () => subs.forEach(f => f());
+
+  const pop = document.createElement('div'); pop.className = 'ach-pop'; pop.setAttribute('role', 'status'); pop.setAttribute('aria-live', 'polite'); pop.hidden = true;
+  document.body.append(pop);
+  async function drain() {
+    if (showing) return; showing = true;
+    while (queue.length) {
+      const [[, title, desc], n] = queue.shift();
+      pop.innerHTML = `<span class="ach-ic"><svg class="i"><use href="#i-award"/></svg></span><span class="ach-tx"><small><span>Achievement unlocked</span> · ${n}/${LIST.length}</small><strong>${title}</strong><span class="ach-d">${desc}</span></span>`;
+      pop.hidden = false; void pop.offsetWidth; pop.classList.add('on');
+      await wait(queue.length > 1 ? 2200 : 3600); pop.classList.remove('on'); await wait(450); pop.hidden = true;
+    }
+    showing = false;
+  }
+  function unlock(id) {
+    const a = LIST.find(x => x[0] === id); if (!a || got[id]) return;
+    got[id] = Date.now(); store(KEY, got); queue.push([a, count()]); drain(); notify();
+  }
+  // Achievements made of several parts (all six apps; ping + traceroute) unlock when every part has been seen.
+  function step(id, part) {
+    const a = LIST.find(x => x[0] === id); if (!a || got[id]) return;
+    const p = new Set(parts[id] || []); p.add(part); parts[id] = [...p]; store(PARTS, parts);
+    if (p.size >= a[3]) unlock(id);
+  }
+  // KPC GAME keeps its own progress in this browser; reading it (never writing) is enough to know a level was cleared.
+  function checkGame(raw) {
+    let s; try { s = JSON.parse(raw === undefined ? localStorage.getItem(GAME) : raw); } catch (_) { return; }
+    if (!s) return; const u = +s.unlocked || 1;
+    if (u >= 2) unlock('level'); if (u >= 6) unlock('zone');
+  }
+  addEventListener('storage', e => { if (e.key === GAME) checkGame(e.newValue); });
+  // Email, phone and copy buttons anywhere (Contact app, Terminal) count as reaching out.
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('a[href^="mailto:"],a[href^="tel:"],[data-copy]')) unlock('contact'); });
+
+  // The full list, as a dialog.
+  let dlg = null;
+  function close() { if (!dlg) return; dlg.remove(); dlg = null; document.removeEventListener('keydown', onKey, true); if (opener && opener.isConnected) opener.focus({ preventScroll: true }); }
+  const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } };
+  let opener = null;
+  function show() {
+    if (dlg) return; opener = document.activeElement;
+    dlg = document.createElement('div'); dlg.className = 'ach-dlg'; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-modal', 'true'); dlg.setAttribute('aria-labelledby', 'ach-t');
+    const n = count();
+    dlg.innerHTML = `<div class="ach-card"><header><span class="ach-ic"><svg class="i"><use href="#i-award"/></svg></span><div><h2 id="ach-t">Achievements</h2><p><b>${n}</b> / ${LIST.length} · <span>Saved in this browser only</span></p></div><button class="ach-x" type="button" aria-label="Close"><svg class="i"><use href="#i-close"/></svg></button></header>`
+      + `<div class="ach-meter" aria-hidden="true"><i style="--p:${(n / LIST.length).toFixed(3)}"></i></div>`
+      + `<ul class="ach-list">${LIST.map(([id, t, d, , secret]) => { const on = !!got[id], hide = secret && !on; return `<li class="${on ? 'on' : ''}${hide ? ' secret' : ''}"><span class="ach-b"><svg class="i"><use href="#${on ? 'i-check' : 'i-award'}"/></svg></span><span><strong>${hide ? '???' : t}</strong><span class="ach-d">${hide ? HINT[id] : d}</span></span></li>`; }).join('')}</ul>`
+      + `<footer><button class="ach-reset" type="button">Reset progress</button><button class="btn ach-ok" type="button">Close</button></footer></div>`;
+    dlg.addEventListener('click', e => {
+      if (e.target === dlg || e.target.closest('.ach-x,.ach-ok')) close();
+      else if (e.target.closest('.ach-reset') && confirm(I18n.t('Reset all achievements?'))) { got = {}; parts = {}; store(KEY, got); store(PARTS, parts); close(); notify(); show(); }
+    });
+    document.addEventListener('keydown', onKey, true); document.body.append(dlg); dlg.querySelector('.ach-ok').focus({ preventScroll: true });
+  }
+  return { LIST, unlock, step, show, count, checkGame, has: id => !!got[id], sub: f => subs.add(f), get total() { return LIST.length; } };
+})();
+
 const OS = (() => {
   const osEl = $('#os'), winsEl = $('#os-wins'), runEl = $('#os-running'), menu = $('#os-menu'), startBtn = $('#os-start'), roomEl = $('#room'), view = $('#view');
   const wins = new Map(); let z = 10, isOpen = false, opening = null, cascade = 0, booted = false;
@@ -626,6 +713,7 @@ const OS = (() => {
     + `<button class="os-icon" type="button" data-route="lab" style="--i:${ORDER.length}"><span class="glyph"><svg class="i"><use href="#i-room"/></svg></span>Kian's Room</button>`;
   menu.innerHTML = `<header><strong>KLUIVERT OS</strong><span>v2.0 · PERSONAL ENVIRONMENT</span></header>`
     + ORDER.map(k => `<button type="button" role="menuitem" data-route="${k}"><svg class="i"><use href="#${APPS[k].icon}"/></svg>${APPS[k].title}</button>`).join('')
+    + `<hr><button type="button" role="menuitem" data-ach><svg class="i"><use href="#i-award"/></svg>Achievements<b></b></button>`
     + `<hr><button type="button" role="menuitem" data-motion title="Animated desktop and playful idle icons. Auto follows your system's reduce-motion setting."><svg class="i"><use href="#i-spark"/></svg>Living desktop<b></b></button>`
     + `<hr><button type="button" role="menuitem" data-route="lab"><svg class="i"><use href="#i-room"/></svg>Leave desk · Kian's Room</button>`;
   function toggleMenu(force) { const show = force ?? menu.hidden; menu.hidden = !show; startBtn.setAttribute('aria-expanded', String(show)); if (show) menu.querySelector('button').focus(); }
@@ -633,7 +721,10 @@ const OS = (() => {
   document.addEventListener('click', e => { if (!menu.hidden && !e.target.closest('#os-menu,#os-start')) toggleMenu(false); });
   const motionLabel = () => { menu.querySelector('[data-motion] b').textContent = { auto: Motion.on() ? 'AUTO · ON' : 'AUTO · OFF', on: 'ON', off: 'OFF' }[Motion.pref]; };
   motionLabel(); Motion.sub(motionLabel);
+  const achLabel = () => { const t = `${Ach.count()} / ${Ach.total}`; menu.querySelector('[data-ach] b').textContent = t; $('#wg-ach-n').textContent = t; $('#wg-ach-fill').style.setProperty('--p', (Ach.count() / Ach.total).toFixed(3)); };
+  achLabel(); Ach.sub(achLabel); $('#wg-ach-open').addEventListener('click', () => Ach.show());
   menu.addEventListener('click', e => {
+    if (e.target.closest('[data-ach]')) Ach.show();
     if (e.target.closest('[data-motion]')) { const o = ['auto', 'on', 'off']; Motion.set(o[(o.indexOf(Motion.pref) + 1) % 3]); toast('Living desktop: ' + menu.querySelector('[data-motion] b').textContent); }
     toggleMenu(false);
   });
@@ -656,6 +747,7 @@ const OS = (() => {
       else if (cinematic) { await Room.enter(); await Boot.dissolveIn(); await Boot.run(short); }
       else { Room.snapFocused(); view.classList.add('entering'); }
       osEl.classList.add('on'); osEl.setAttribute('aria-hidden', 'false'); reveal();
+      Ach.unlock('boot'); Ach.checkGame();
       Room.pause();
       if (!Boot.el.hidden) await Boot.hide();
       coverT = setTimeout(() => { if (isOpen) roomEl.classList.add('os-covered'); }, reduced() ? 40 : 520);
@@ -764,6 +856,7 @@ const OS = (() => {
   function openApp(k) {
     if (!APPS[k]) return;
     if (!wins.has(k)) create(k);
+    if (ORDER.indexOf(k) < 6) Ach.step('tour', k); if (k === 'resume') Ach.unlock('cv');
     focus(k);
     const body = wins.get(k).el.querySelector('.win-body');
     requestAnimationFrame(() => body.focus({ preventScroll: true }));
@@ -931,7 +1024,7 @@ const Desk = (() => {
   const TYPES = ['hopper', 'wanderer', 'chaser', 'sleeper', 'bouncer', 'follower', 'climber'];
   function play() {
     const list = icons(); if (!list.length) return;
-    osEl.classList.remove('reveal'); osEl.classList.add('idle');
+    osEl.classList.remove('reveal'); osEl.classList.add('idle'); Ach.unlock('idle');
     near.forEach(unlean);
     const dr = deskEl.getBoundingClientRect(), B = { l: dr.left + 6, r: dr.right - 6, t: dr.top + 6, b: dr.bottom - 4 };
     const bodies = list.map((el, i) => {
@@ -1222,7 +1315,7 @@ const Arcade = (() => {
     // Called synchronously from the PLAY click: browsers only allow fullscreen inside the user's gesture.
     launch() { clearTimeout(hideT); wasFull = false; el.hidden = false; enterFs(); },
     open() {
-      if (isOpen) return; isOpen = true; clearTimeout(hideT);
+      if (isOpen) return; isOpen = true; clearTimeout(hideT); Ach.unlock('game');
       behind.forEach(b => { b.inert = true; });
       el.hidden = false; el.classList.remove('integrated'); setTimeout(() => { if (isOpen) el.classList.add('on'); }, 30);
       setTimeout(() => { if (isOpen) root.classList.add('game-on'); }, reduced() ? 40 : 460);   // stop painting the desktop behind the game
@@ -1258,6 +1351,7 @@ const Router = (() => {
     const prev = current; current = r; setTitle(r);
     const wasFirst = first; first = false;
     if (r !== 'arcade') Arcade.close();
+    if (r === 'lab') Ach.unlock('room');
     if (r === 'index') { if (OS.isOpen) await OS.close(); await Intro.show(!wasFirst); return; }
     if (Intro.visible) { if (r === 'lab' && !wasFirst) { await Intro.leave(); return; } Intro.hideNow(); }
     if (r === 'lab') { if (OS.isOpen) await OS.close(); return; }
@@ -1294,5 +1388,6 @@ I18n.picker($('#intro .in-right'));
 { const tray = $('.os-tray'); I18n.picker(tray, true); tray.prepend(tray.lastElementChild); }
 I18n.sub(() => Room.relabel());
 I18n.init();
+I18n.sub(() => Ach.unlock('lang'));   // registered after init: only a real language change counts
 Router.init();
 })();

@@ -1,0 +1,49 @@
+/* =======================================================================
+   ACHIEVEMENTS — unlock notice, desktop widget and the full list
+   ======================================================================= */
+.ach-meter{position:relative;height:6px;border-radius:99px;background:rgba(95,220,203,.12);overflow:hidden}
+.ach-meter i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--p,0));border-radius:inherit;background:linear-gradient(90deg,#18B7A0,#5ff3e6);box-shadow:0 0 12px rgba(95,243,230,.45);transition:transform .8s var(--ease)}
+.wg-ach .ach-meter{margin:10px 0 12px}
+.wg-ach-n{color:var(--accent-hi)}
+.wg-ach-btn{display:inline-flex;gap:6px;align-items:baseline;padding:2px 0;border:0;background:none;color:var(--accent-hi);font:600 11px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.wg-ach-btn b{transition:transform var(--t2) var(--ease)}
+.wg-ach-btn:hover b,.wg-ach-btn:focus-visible b{transform:translateX(4px)}
+.wg-ach-btn:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px;border-radius:4px}
+#os-menu [data-ach] b{margin-left:auto;font:600 10.5px/1 var(--mono);color:var(--accent-hi)}
+
+/* unlock notice: bottom-right, above the taskbar */
+.ach-pop{position:fixed;right:18px;bottom:76px;z-index:120;display:flex;align-items:center;gap:14px;width:min(360px,calc(100vw - 24px));padding:12px 16px 12px 12px;border-radius:16px;
+  border:1px solid rgba(95,243,230,.45);background:linear-gradient(120deg,rgba(14,48,54,.97),rgba(6,24,28,.97));box-shadow:0 18px 50px rgba(0,0,0,.5),0 0 30px rgba(95,243,230,.15);
+  color:var(--text);opacity:0;transform:translateY(16px) scale(.97);transition:opacity .35s var(--ease),transform .45s var(--ease);pointer-events:none}
+.ach-pop.on{opacity:1;transform:none}
+.ach-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:radial-gradient(circle at 30% 25%,#5ff3e6,#18B7A0 60%,#0d6f63);color:#04201C;box-shadow:0 0 18px rgba(95,243,230,.4)}
+.ach-ic .i{width:24px;height:24px}
+.ach-pop.on .ach-ic{animation:ach-glint 1.2s var(--ease) .15s}
+@keyframes ach-glint{0%{transform:scale(.6) rotate(-20deg)}55%{transform:scale(1.12) rotate(6deg)}100%{transform:none}}
+.ach-tx{display:flex;flex-direction:column;min-width:0}
+.ach-tx small{font:600 10px/1.3 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-hi)}
+.ach-tx strong{font-size:15px;line-height:1.3;margin-top:2px}
+.ach-d{font-size:12.5px;line-height:1.4;color:var(--muted)}
+
+/* full list */
+.ach-dlg{position:fixed;inset:0;z-index:130;display:grid;place-items:center;padding:20px;background:rgba(2,10,12,.72);backdrop-filter:blur(6px);animation:fadeup .3s var(--ease)}
+.ach-card{width:min(640px,100%);max-height:min(720px,100%);display:flex;flex-direction:column;border-radius:20px;border:1px solid rgba(95,220,203,.3);background:linear-gradient(160deg,#0c2a30,#061619);box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden}
+.ach-card header{display:flex;align-items:center;gap:14px;padding:18px 18px 10px}
+.ach-card h2{margin:0;font-size:20px}
+.ach-card header p{margin:2px 0 0;font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.ach-card header p b{color:var(--accent-hi);font-size:13px}
+.ach-x{margin-left:auto;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line-3,rgba(95,220,203,.25));background:none;color:var(--text);cursor:pointer}
+.ach-card>.ach-meter{margin:4px 18px 12px}
+.ach-list{list-style:none;margin:0;padding:4px 18px 8px;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ach-list li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid rgba(95,220,203,.1);background:rgba(255,255,255,.02);opacity:.62}
+.ach-list li.on{opacity:1;border-color:rgba(95,243,230,.35);background:rgba(24,183,160,.08)}
+.ach-list li strong{display:block;font-size:13.5px}
+.ach-b{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:rgba(95,220,203,.1);color:var(--faint)}
+.ach-list li.on .ach-b{background:#18B7A0;color:#04201C}
+.ach-list li.secret strong{letter-spacing:.2em}
+.ach-card footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px 16px;border-top:1px solid rgba(95,220,203,.1)}
+.ach-reset{border:0;background:none;color:var(--faint);font:500 11px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.ach-reset:hover{color:#ff9fb0}
+@media (max-width:620px){.ach-list{grid-template-columns:1fr}.ach-pop{right:12px;bottom:80px}}
+@media (prefers-reduced-motion:reduce){html:not(.motion-forced) .ach-pop{transform:none;transition:opacity .3s}html:not(.motion-forced) .ach-pop.on .ach-ic{animation:none}html:not(.motion-forced) .ach-dlg{animation:none}}
+@media (max-height:780px) and (min-width:821px){.os-widget .wg-ach{display:none}}   /* short screens: the K menu and the Terminal still list the achievements */
