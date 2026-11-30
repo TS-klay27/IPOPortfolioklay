@@ -15,7 +15,8 @@
     site/markup/30-app-templates.html  window contents (About, Resume, Certificates, …)
     site/scripts/runtime.js    application runtime, contains the placeholder %%HYDRATE%%
     site/scripts/app-hydrate.js per-app behaviour injected at %%HYDRATE%%
-    assets/                    images inlined as data: URIs (%%IMG_…%% placeholders)
+    assets/                    images (%%IMG_…%% placeholders): copied to img/ or inlined as data: URIs
+    public/                    copied verbatim to the site root (favicon, og-image.jpg, sitemap.xml, 404.html)
     content/mission.json       7HHEP.EXE mission statement: filled into the app (%%MISSION_…%%) and
                                rendered to pdfs/Kluivert_Personal_Mission_Statement.pdf (tools/pdf/mission-pdf.js)
     game/kpc-game.es.html      original game; tools/translate-game.js produces the English build
@@ -43,6 +44,8 @@ const inject = (src, token, code) => {
   if (parts.length !== 2) throw Error(`placeholder ${token} must appear exactly once (found ${parts.length - 1})`);
   return parts[0] + code + parts[1];
 };
+const SITE_URL = 'https://ts-klay27.github.io/IPOPortfolioklay/';
+const hash = buf => require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 10);
 const countDD = s => (s.match(/\$\$\(/g) || []).length;
 
 // ---------- 1. compose index.html ----------
@@ -68,6 +71,26 @@ let html = `<!DOCTYPE html>
 <meta name="color-scheme" content="dark">
 <meta name="description" content="KLUIVERT — the interactive portfolio of Kluivert Manuel Peralta Carrera, IT Systems & Networks student. Step into Kian's Room and boot KLUIVERT OS.">
 <title>Kian's Room | KLUIVERT — Kluivert Peralta</title>
+<link rel="canonical" href="${SITE_URL}">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KLUIVERT OS">
+<meta property="og:url" content="${SITE_URL}">
+<meta property="og:title" content="Kluivert Peralta — Interactive Portfolio">
+<meta property="og:description" content="IT Systems & Networks student. Step into Kian's Room and boot KLUIVERT OS: resume, certificates, projects and a 3D puzzle game.">
+<meta property="og:image" content="${SITE_URL}og-image.jpg?v=${hash(fs.readFileSync(path.join(SRC, 'public/og-image.jpg')))}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="KLUIVERT portfolio intro screen">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="ca_ES">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Kluivert Peralta — Interactive Portfolio">
+<meta name="twitter:description" content="IT Systems & Networks student. Step into Kian's Room and boot KLUIVERT OS.">
+<meta name="twitter:image" content="${SITE_URL}og-image.jpg">
 <style>
 ${styles.join('\n')}
 </style>
@@ -119,12 +142,23 @@ if (highlighted !== (mission.highlights || []).length) throw Error(`only ${highl
 // ---------- 3. inline images and fill content placeholders ----------
 const A = f => path.join(SRC, 'assets', f);
 const uri = (f, mime) => `data:${mime};base64,` + fs.readFileSync(A(f)).toString('base64');
-const images = { IMG_PORTRAIT: uri('portrait.jpg', 'image/jpeg'), IMG_CV1: uri('resume-1.jpg', 'image/jpeg'), IMG_CV3: uri('resume-3.jpg', 'image/jpeg') };
-for (let i = 1; i <= 11; i++) images['IMG_CERT' + i] = uri(`certificates-${i}.webp`, 'image/webp');
+// Large images are published as separate files in img/ (cached, loaded only when their window opens), with a
+// content hash in the query string so a changed image is never served stale. The CV pages stay inline on purpose:
+// as data URIs they are not crawlable/indexable as standalone image files (they show contact details).
+const IMG_DIR = 'img';
+const OUT_IMAGES = [];
+const file = f => { OUT_IMAGES.push(f); return `${IMG_DIR}/${f}?v=${hash(fs.readFileSync(A(f)))}`; };
+const images = { IMG_PORTRAIT: file('portrait.webp'), IMG_PORTRAIT_SM: uri('portrait-sm.webp', 'image/webp'), IMG_CV1: uri('resume-1.webp', 'image/webp'), IMG_CV3: uri('resume-3.webp', 'image/webp') };
+for (let i = 1; i <= 11; i++) images['IMG_CERT' + i] = file(`certificates-${i}.webp`);
 const tokens = { ...images, ...missionTokens };
 html = html.replace(/%%([A-Z0-9_]+)%%/g, (m, k) => { if (!(k in tokens)) throw Error('unknown placeholder ' + k); return tokens[k]; });
 if (/%%[A-Z0-9_]+%%/.test(html)) throw Error('unresolved placeholder left in output');
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
+fs.mkdirSync(path.join(OUT, IMG_DIR), { recursive: true });
+for (const f of OUT_IMAGES) fs.copyFileSync(A(f), path.join(OUT, IMG_DIR, f));
+// Static site files copied as they are: favicon, share image, sitemap, 404 page.
+const PUBLIC = fs.readdirSync(path.join(SRC, 'public')).sort();
+for (const f of PUBLIC) fs.copyFileSync(path.join(SRC, 'public', f), path.join(OUT, f));
 
 // ---------- 4. KPC GAME (English) ----------
 execFileSync(process.execPath, [path.join(__dirname, 'translate-game.js'), path.join(SRC, 'game/kpc-game.es.html'), path.join(OUT, 'kpc-game.html')], { stdio: 'pipe' });
@@ -134,7 +168,7 @@ for (const l of I18N_LANGS) execFileSync(process.execPath, [path.join(__dirname,
 
 // ---------- 5. syntax check of every inline script ----------
 const vm = require('vm');
-for (const f of ['index.html', ...GAMES]) {
+for (const f of ['index.html', ...GAMES, '404.html']) {
   const t = fs.readFileSync(path.join(OUT, f), 'utf8');
   for (const m of t.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)) new vm.Script(m[1], { filename: f });
 }
@@ -142,7 +176,7 @@ for (const f of ['index.html', ...GAMES]) {
 const kb = f => (fs.statSync(path.join(OUT, f)).size / 1024).toFixed(0) + ' KB';
 if (CHECK) {
   let same = true;
-  for (const f of ['index.html', ...GAMES, 'pdfs/' + MISSION_PDF]) {
+  for (const f of ['index.html', ...GAMES, 'pdfs/' + MISSION_PDF, ...PUBLIC, ...OUT_IMAGES.map(f => IMG_DIR + '/' + f)]) {
     const a = fs.readFileSync(path.join(OUT, f)), b = fs.existsSync(path.join(OUT_FINAL, f)) ? fs.readFileSync(path.join(OUT_FINAL, f)) : null;
     const eq = b && a.equals(b); same = same && eq;
     console.log(`${f}: ${eq ? 'identical' : 'DIFFERS'} to ${path.join(OUT_FINAL, f)}`);

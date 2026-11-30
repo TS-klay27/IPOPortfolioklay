@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071A1F">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>404 · File not found | KLUIVERT OS</title>
+<link rel="icon" href="/IPOPortfolioklay/favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{display:grid;place-items:center;padding:24px;background:radial-gradient(900px 600px at 70% 20%,rgba(24,183,160,.14),transparent 60%),#071A1F;color:#E2F3F1;font:16px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(95,220,203,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(95,220,203,.05) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(circle at 50% 45%,#000 20%,transparent 75%)}
+.win{position:relative;width:min(560px,100%);border:1px solid rgba(95,220,203,.35);border-radius:18px;background:rgba(10,36,42,.82);box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 60px rgba(24,183,160,.12);overflow:hidden;animation:in .5s cubic-bezier(.2,.8,.2,1) both}
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(95,220,203,.18);font:600 11px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;color:#93B4B5}
+.bar i{width:9px;height:9px;border-radius:50%;background:#E5736B;box-shadow:0 0 10px #E5736B}
+.bar span{margin-left:auto;color:#5C7E80}
+.body{padding:34px 30px 30px}
+.code{font:800 clamp(64px,16vw,104px)/.9 "Segoe UI",system-ui,sans-serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1.5px rgba(226,243,241,.55)}
+.code b{color:#5FDCCB;-webkit-text-stroke:0}
+h1{margin:18px 0 8px;font-size:22px}
+p{color:#93B4B5}
+.term{margin:22px 0 26px;padding:14px 16px;border-radius:10px;background:#04161a;border:1px solid rgba(95,220,203,.14);font:13px/1.7 ui-monospace,Consolas,monospace;color:#5C7E80;overflow-wrap:anywhere}
+.term em{font-style:normal;color:#5FDCCB}
+.term u{text-decoration:none;color:#E5736B}
+a.btn{display:inline-flex;align-items:center;gap:12px;padding:12px 14px 12px 20px;border-radius:999px;border:1px solid rgba(95,220,203,.55);color:#E2F3F1;text-decoration:none;font-weight:600;background:rgba(24,183,160,.1);transition:background .2s,transform .2s}
+a.btn b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#18B7A0;color:#04201C}
+a.btn:hover,a.btn:focus-visible{background:rgba(24,183,160,.22);transform:translateY(-1px)}
+a.btn:focus-visible{outline:2px solid #5FDCCB;outline-offset:3px}
+@keyframes in{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.win{animation:none}}
+</style>
+</head>
+<body>
+<main class="win" aria-labelledby="t">
+  <div class="bar"><i aria-hidden="true"></i>KLUIVERT OS<span>ERR_404</span></div>
+  <div class="body">
+    <div class="code" aria-hidden="true">404<b>.</b></div>
+    <h1 id="t" data-k="t">File not found</h1>
+    <p data-k="d">This path doesn't exist in KLUIVERT OS. It may have been moved, or the link is mistyped.</p>
+    <div class="term"><em>kluivert@os</em>:~$ open <span id="path"></span><br><u data-k="e">error: no such file or directory</u></div>
+    <a class="btn" href="/IPOPortfolioklay/"><span data-k="b">Back to the portfolio</span><b aria-hidden="true">↗</b></a>
+  </div>
+</main>
+<script>
+(function () {
+  document.getElementById('path').textContent = location.pathname.replace(/^\/IPOPortfolioklay/, '') || '/';
+  var T = {
+    es: { t: 'Archivo no encontrado', d: 'Esta ruta no existe en KLUIVERT OS. Puede que se haya movido o que el enlace esté mal escrito.', e: 'error: no existe el archivo o directorio', b: 'Volver al portfolio', title: '404 · Archivo no encontrado | KLUIVERT OS' },
+    ca: { t: 'Fitxer no trobat', d: 'Aquesta ruta no existeix a KLUIVERT OS. Potser s’ha mogut o l’enllaç està mal escrit.', e: 'error: no existeix el fitxer o directori', b: 'Tornar al portfolio', title: '404 · Fitxer no trobat | KLUIVERT OS' }
+  };
+  var l; try { l = localStorage.getItem('kos-lang'); } catch (e) {}
+  if (!T[l]) return;
+  document.documentElement.lang = l; document.title = T[l].title;
+  [].forEach.call(document.querySelectorAll('[data-k]'), function (n) { n.textContent = T[l][n.getAttribute('data-k')]; });
+})();
+</script>
+</body>
+</html>
