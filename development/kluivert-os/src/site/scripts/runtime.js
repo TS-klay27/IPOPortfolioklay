@@ -37,8 +37,23 @@ const APPS = {
   arcade:       { title: 'KPC GAME',     icon: 'i-game',   w: 1180, h: 800, path: 'KMP://ARCADE' },
   '7hhep':      { title: '7HHEP.EXE',    icon: 'i-layers', w: 1200, h: 820, path: 'KMP://7HHEP.EXE', bare: true },   // bare: full-bleed app, no page footer
   contact:      { title: 'Contact',      icon: 'i-mail',   w: 980,  h: 640, bare: true },
+  terminal:     { title: 'Terminal',     icon: 'i-terminal', w: 880, h: 580, path: 'KMP://KOSH', bare: true },
 };
-const ORDER = ['about', 'resume', 'certificates', 'projects', '7hhep', 'contact'];   // KPC GAME lives inside Projects
+const ORDER = ['about', 'resume', 'certificates', 'projects', '7hhep', 'contact', 'terminal'];   // KPC GAME lives inside Projects
+// Certificates: [title, category, PDF file, preview image] — shown by the Certificates app and listed by the Terminal.
+const CERTS = [
+  ['Sustainability Applied to Production Systems', 'Sustainability', '01_Sustainability_Applied_to_Production_Systems.pdf', '%%IMG_CERT1%%'],
+  ['Basic Windows System Administration', 'Systems', '02_Basic_Windows_System_Administration.pdf', '%%IMG_CERT2%%'],
+  ['Introduction to Networks (CCNA Routing and Switching)', 'Networks', '03_Introduction_to_Networks_CCNA_Routing_Switching.pdf', '%%IMG_CERT3%%'],
+  ['Basic Linux System Administration', 'Systems', '04_Basic_Linux_System_Administration.pdf', '%%IMG_CERT4%%'],
+  ['AI Tools and Advanced Excel', 'AI & Productivity', '05_AI_Tools_and_Advanced_Excel.pdf', '%%IMG_CERT5%%'],
+  ['Email and Calendar Management — Outlook 2019', 'Microsoft Office', '06_Email_Calendar_Management_Outlook_2019.pdf', '%%IMG_CERT6%%'],
+  ['Presentations — PowerPoint 2019', 'Microsoft Office', '07_Presentations_PowerPoint_2019.pdf', '%%IMG_CERT7%%'],
+  ['Database Applications — Access 2019', 'Microsoft Office', '08_Database_Applications_Access_2019.pdf', '%%IMG_CERT8%%'],
+  ['Advanced Spreadsheets — Excel 2019', 'Microsoft Office', '09_Advanced_Spreadsheets_Excel_2019.pdf', '%%IMG_CERT9%%'],
+  ['Advanced Text Documents — Word 2019', 'Microsoft Office', '10_Advanced_Text_Documents_Word_2019.pdf', '%%IMG_CERT10%%'],
+  ['Introduction to Mobile Phone Repair', 'Hardware', '11_Introduction_to_Mobile_Phone_Repair.pdf', '%%IMG_CERT11%%'],
+];
 const ROUTES = ['index', 'lab', 'os', ...ORDER, 'arcade'];
 
 /* ---------- Small UI helpers ---------- */

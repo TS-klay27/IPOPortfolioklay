@@ -31,19 +31,7 @@
       $$('[data-thumb]', body).forEach(im => { const src = $('#' + im.dataset.thumb + ' img[data-src]', body); if (src) im.src = src.dataset.src; });
     }
     if (k === 'certificates') {
-      const C = [
-        ['Sustainability Applied to Production Systems', 'Sustainability', '01_Sustainability_Applied_to_Production_Systems.pdf', '%%IMG_CERT1%%'],
-        ['Basic Windows System Administration', 'Systems', '02_Basic_Windows_System_Administration.pdf', '%%IMG_CERT2%%'],
-        ['Introduction to Networks (CCNA Routing and Switching)', 'Networks', '03_Introduction_to_Networks_CCNA_Routing_Switching.pdf', '%%IMG_CERT3%%'],
-        ['Basic Linux System Administration', 'Systems', '04_Basic_Linux_System_Administration.pdf', '%%IMG_CERT4%%'],
-        ['AI Tools and Advanced Excel', 'AI & Productivity', '05_AI_Tools_and_Advanced_Excel.pdf', '%%IMG_CERT5%%'],
-        ['Email and Calendar Management — Outlook 2019', 'Microsoft Office', '06_Email_Calendar_Management_Outlook_2019.pdf', '%%IMG_CERT6%%'],
-        ['Presentations — PowerPoint 2019', 'Microsoft Office', '07_Presentations_PowerPoint_2019.pdf', '%%IMG_CERT7%%'],
-        ['Database Applications — Access 2019', 'Microsoft Office', '08_Database_Applications_Access_2019.pdf', '%%IMG_CERT8%%'],
-        ['Advanced Spreadsheets — Excel 2019', 'Microsoft Office', '09_Advanced_Spreadsheets_Excel_2019.pdf', '%%IMG_CERT9%%'],
-        ['Advanced Text Documents — Word 2019', 'Microsoft Office', '10_Advanced_Text_Documents_Word_2019.pdf', '%%IMG_CERT10%%'],
-        ['Introduction to Mobile Phone Repair', 'Hardware', '11_Introduction_to_Mobile_Phone_Repair.pdf', '%%IMG_CERT11%%'],
-      ];
+      const C = CERTS;
       const esc = s => s.replace(/&/g, '&amp;');
       const COL = { Sustainability: '#8ff0bd', Systems: '#5ff3e6', Networks: '#7fdcff', 'AI & Productivity': '#c4adff', 'Microsoft Office': '#ffd58f', Hardware: '#ff9fb0' };
       $('#cert-grid', body).innerHTML = C.map(([t, cat, f, img], i) => `<article class="card hov cert" data-cat="${esc(cat)}" data-i="${i}" data-f="${f}"><button class="cert-prev" type="button" aria-label="Preview ${esc(t)}"><img src="${img}" alt="Preview of ${esc(t)} certificate" loading="lazy" decoding="async"><span class="ce-num">${String(i + 1).padStart(2, '0')}</span><span class="ce-sw" style="--sw:${COL[cat]}"></span></button><div class="cert-body"><span class="cert-cat">${String(i + 1).padStart(2, '0')} / ${esc(cat)}</span><h3>${esc(t)}</h3><p>Institut Sa Palomera · June 2026</p><div class="cv-actions"><a class="btn primary" href="pdfs/${f}" target="_blank" rel="noopener">Open PDF <svg class="i"><use href="#i-ext"/></svg></a><a class="btn" href="pdfs/${f}" download="${f}"><svg class="i"><use href="#i-down"/></svg>Download</a></div></div></article>`).join('');
@@ -163,6 +151,187 @@
       const a = e.target.closest('a[href^="mailto:"],a[href^="tel:"]'), card = a && (a.closest('.ct-ch') || a.closest('.ct-cta')); if (!card) return;
       card.classList.remove('firing'); void card.offsetWidth; card.classList.add('firing'); setTimeout(() => card.classList.remove('firing'), 950);
     });
+    if (k === 'terminal') {
+      // kosh: a small, safe command line. User input is only ever written as text (h() escapes it); nothing is evaluated.
+      const root = $('.tm', body), out = $('.tm-out', root), form = $('.tm-line', root), inp = $('.tm-in', root), chips = $('.tm-chips', root);
+      const L = (en, es, ca) => ({ en, es, ca })[I18n.lang] || en;   // the terminal speaks the portfolio's language; commands stay in English
+      const h = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+      const cmd = (c, label = c) => `<button type="button" class="tm-cmd" data-cmd="${h(c)}">${h(label)}</button>`;
+      const print = (html, cls = '') => { const d = document.createElement('div'); d.className = 'tm-l ' + cls; d.innerHTML = html; out.append(d); out.scrollTop = out.scrollHeight; return d; };
+      const pause = ms => wait(ms);   // simulated network timing, not an animation: same pace with reduced motion
+      const PS = '<span class="tm-ps">guest@kluivert-os:~$</span> ';
+      const t0 = performance.now(), hist = []; let hi = 0, busy = false, cancel = false;
+      const APP = { about: 'about', resume: 'resume', cv: 'resume', certificates: 'certificates', certs: 'certificates', projects: 'projects', '7hhep': '7hhep', '7hhep.exe': '7hhep', habits: '7hhep', contact: 'contact', game: 'arcade', 'kpc-game': 'arcade', kpc: 'arcade', 'kpc-game.exe': 'arcade', room: 'lab' };
+      const go = r => { if (r === 'arcade') Arcade.launch(); Router.go(r); };
+      const CV_PDF = 'pdfs/CV-Europass-Kluivert-Peralta.pdf', MISSION_PDF = 'pdfs/%%MISSION_PDF%%';
+      const PROJECTS = () => [
+        ['KPC GAME', L('3D puzzle game: 25 levels across 5 zones.', 'Juego de puzle 3D: 25 niveles en 5 zonas.', 'Joc de trencaclosques 3D: 25 nivells en 5 zones.'), 'game'],
+        ['KLUIVERT Portfolio', L('This interactive portfolio: a 3D room with KLUIVERT OS running on the computer.', 'Este portfolio interactivo: una habitación 3D con KLUIVERT OS en el ordenador.', 'Aquest portfolio interactiu: una habitació 3D amb KLUIVERT OS a l’ordinador.'), 'open projects'],
+        ['Lilith', L('The AI assistant I am developing.', 'El asistente de IA que estoy desarrollando.', 'L’assistent d’IA que estic desenvolupant.'), 'open projects'],
+        ['7HHEP.EXE', L('The 7 Habits: a personal development app inside KLUIVERT OS.', 'Los 7 hábitos: una app de desarrollo personal dentro de KLUIVERT OS.', 'Els 7 hàbits: una app de desenvolupament personal dins de KLUIVERT OS.'), 'open 7hhep'],
+      ];
+      const SKILLS = () => [
+        [L('Technical (IT)', 'Técnicas (IT)', 'Tècniques (IT)'), 'Computer Networking · Network Configuration · Network Troubleshooting · Windows System Administration · Linux System Administration · Operating System Installation · User and Group Management · Network Security Fundamentals · Task Automation · Basic Mobile Phone Repair'],
+        [L('Office & digital tools', 'Ofimática y herramientas digitales', 'Ofimàtica i eines digitals'), 'Advanced Microsoft Excel · Pivot Tables and Charts · Excel Dashboard Creation · Microsoft Access · Microsoft Word · Microsoft PowerPoint · Artificial Intelligence Tools'],
+        [L('Personal', 'Personales', 'Personals'), L('Customer service · Teamwork · Communication · Problem-solving · Adaptability · Responsibility · Working under pressure · Organisation and prioritisation', 'Atención al cliente · Trabajo en equipo · Comunicación · Resolución de problemas · Adaptabilidad · Responsabilidad · Trabajo bajo presión · Organización y priorización', 'Atenció al client · Treball en equip · Comunicació · Resolució de problemes · Adaptabilitat · Responsabilitat · Treball sota pressió · Organització i priorització')],
+      ];
+      const HELP = () => [
+        ['help', L('show this list', 'mostrar esta lista', 'mostrar aquesta llista')],
+        ['whoami', L('who I am, in one line', 'quién soy, en una línea', 'qui soc, en una línia')],
+        ['neofetch', L('system info… about me', 'info del sistema… sobre mí', 'info del sistema… sobre mi')],
+        ['ls', L('list files (try: ls certificates, ls projects)', 'listar archivos (prueba: ls certificates, ls projects)', 'llistar fitxers (prova: ls certificates, ls projects)')],
+        ['open <app>', L('open an app: about, resume, certificates, projects, 7hhep, contact, game', 'abrir una app: about, resume, certificates, projects, 7hhep, contact, game', 'obrir una app: about, resume, certificates, projects, 7hhep, contact, game')],
+        ['skills', L('my skills', 'mis habilidades', 'les meves habilitats')],
+        ['cv', L('my CV (window + PDF)', 'mi CV (ventana + PDF)', 'el meu CV (finestra + PDF)')],
+        ['contact', L('how to reach me', 'cómo contactarme', 'com contactar-me')],
+        ['ping kluivert', L('check if I am online', 'comprobar si estoy en línea', 'comprovar si estic en línia')],
+        ['traceroute kluivert', L('follow the route to me', 'seguir la ruta hasta mí', 'seguir la ruta fins a mi')],
+        ['lang en|es|ca', L('change the language', 'cambiar el idioma', 'canviar l’idioma')],
+        ['history · clear · exit', L('previous commands · clean screen · close', 'comandos anteriores · limpiar · cerrar', 'ordres anteriors · netejar · tancar')],
+      ];
+      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello'];
+      const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+      const openApp = (name, quiet) => {
+        const r = APP[(name || '').toLowerCase().replace(/\/$/, '')];
+        if (!r) { print(L(`open: no such app: ${h(name || '')}. Apps: about, resume, certificates, projects, 7hhep, contact, game`, `open: no existe la app: ${h(name || '')}. Apps: about, resume, certificates, projects, 7hhep, contact, game`, `open: no existeix l’app: ${h(name || '')}. Apps: about, resume, certificates, projects, 7hhep, contact, game`), 'err'); return; }
+        if (!quiet) print(L('Opening', 'Abriendo', 'Obrint') + ` <span class="tm-acc">${h(r === 'arcade' ? 'KPC GAME' : r === 'lab' ? "Kian's Room" : I18n.t(APPS[r].title))}</span>…`, 'ok');
+        go(r);
+      };
+      const C = {
+        help() {
+          print(`<div class="tm-help">${HELP().map(([c, d]) => `<span>${/[<|·]/.test(c) ? `<span class="tm-k">${h(c)}</span>` : cmd(c)}</span><span class="tm-dim">${h(d)}</span>`).join('')}</div>`);
+          print(L('…and a few hidden commands. Curious? 👀', '…y algunos comandos ocultos. ¿Curiosidad? 👀', '…i algunes ordres amagades. Curiositat? 👀'), 'dim');
+        },
+        whoami() { print(`<span class="tm-k">Kluivert Manuel Peralta Carrera</span> — ${h(L('IT Systems & Networks student (SMX) · Lloret de Mar, Girona', 'Estudiante de Sistemas Microinformáticos y Redes (SMX) · Lloret de Mar, Girona', 'Estudiant de Sistemes Microinformàtics i Xarxes (SMX) · Lloret de Mar, Girona'))}`); },
+        neofetch() {
+          const up = Math.max(1, Math.round((performance.now() - t0) / 60000));
+          const rows = [
+            ['', '<span class="tm-k">guest</span>@<span class="tm-k">kluivert-os</span>'], ['', '<span class="tm-dim">───────────────────────</span>'],
+            ['OS', 'KLUIVERT OS v2.0'], ['Host', "Kian's Room"], ['Shell', 'kosh'], ['Uptime', `${up} min`],
+            [L('Studying', 'Estudios', 'Estudis'), 'SMX · Institut Sa Palomera'], [L('Location', 'Ubicación', 'Ubicació'), 'Lloret de Mar, Girona'],
+            [L('Roots', 'Raíces', 'Arrels'), 'Ecuador · Spain'],
+            [L('Languages', 'Idiomas', 'Idiomes'), L('Spanish (native) · Catalan C1–C2 · English A2–B1', 'Español (nativo) · Catalán C1–C2 · Inglés A2–B1', 'Castellà (natiu) · Català C1–C2 · Anglès A2–B1')],
+            [L('Certificates', 'Certificados', 'Certificats'), String(CERTS.length)], [L('Projects', 'Proyectos', 'Projectes'), 'KPC GAME · Portfolio · Lilith · 7HHEP.EXE'],
+            ['', ['#071A1F', '#103238', '#18B7A0', '#5FDCCB', '#2AC7C9', '#8C7BD8', '#E2F3F1'].map(c => `<i class="tm-sw" style="background:${c}"></i>`).join('')],
+          ];
+          const art = ['██   ██', '██  ██ ', '█████  ', '██  ██ ', '██   ██', '', '  K . M . P'].join('\n');
+          print(`<div class="tm-grid"><div class="tm-art" aria-hidden="true">${art}</div><div>${rows.map(([k, v]) => k ? `<div><span class="tm-k">${h(k)}</span>: ${v.startsWith('<') ? v : h(v)}</div>` : `<div>${v}</div>`).join('')}</div></div>`);
+        },
+        ls(a) {
+          const w = (a[0] || '').toLowerCase().replace(/\/$/, '');
+          if (w === 'certificates' || w === 'certs') { CERTS.forEach(([t, c], i) => print(`<span class="tm-dim">${String(i + 1).padStart(2, '0')}</span>  ${h(I18n.t(t))} <span class="tm-dim">[${h(I18n.t(c))}]</span>`)); print(cmd('open certificates'), 'dim'); return; }
+          if (w === 'projects') { PROJECTS().forEach(([n, d, c]) => print(`<span class="tm-k">${h(n)}</span> — ${h(d)} ${cmd(c, '↗')}`)); return; }
+          if (w && !['~', '.', '/home/kluivert', 'home'].includes(w)) { print(`ls: ${h(w)}: ${L('no such file or directory', 'no existe el archivo o directorio', 'no existeix el fitxer o directori')}`, 'err'); return; }
+          print([cmd('open about', 'about/'), cmd('ls certificates', 'certificates/'), cmd('ls projects', 'projects/'), cmd('open 7hhep', '7hhep/'), cmd('open contact', 'contact/'), cmd('cv', 'cv.pdf'), `<a href="${MISSION_PDF}" target="_blank" rel="noopener">mission.pdf</a>`, cmd('open game', 'kpc-game.exe')].join('  '));
+        },
+        open(a) { openApp(a[0]); },
+        cd(a) { const w = (a[0] || '').toLowerCase(); if (!w || w === '~' || w === '..' || w === '/') { print(L('You are already home 🏠', 'Ya estás en casa 🏠', 'Ja ets a casa 🏠'), 'dim'); return; } openApp(w); },
+        cat(a) {
+          const w = (a[0] || '').toLowerCase();
+          if (w === 'cv.pdf' || w === 'mission.pdf') { print(L(`cat: ${h(w)}: binary file — try `, `cat: ${h(w)}: archivo binario — prueba `, `cat: ${h(w)}: fitxer binari — prova `) + (w === 'cv.pdf' ? cmd('cv') : `<a href="${MISSION_PDF}" target="_blank" rel="noopener">mission.pdf</a>`), 'warn'); return; }
+          print(`cat: ${h(w || '')}: ${L('no such file — try ', 'no existe el archivo — prueba ', 'no existeix el fitxer — prova ')}${cmd('ls')}`, 'err');
+        },
+        skills() { SKILLS().forEach(([g, s]) => { print(`<span class="tm-k">▸ ${h(g)}</span>`); print('  ' + h(s)); }); },
+        cv() { print(`${L('Opening my CV…', 'Abriendo mi CV…', 'Obrint el meu CV…')} · <a href="${CV_PDF}" target="_blank" rel="noopener">${L('Download PDF', 'Descargar PDF', 'Descarregar PDF')} ↓</a>`, 'ok'); go('resume'); },
+        contact() { print(`✉  <a href="mailto:kluivertp27@gmail.com">kluivertp27@gmail.com</a>  ·  ${cmd('open contact', L('open Contact', 'abrir Contacto', 'obrir Contacte'))}`); },
+        async ping(a) {
+          const host = (a[0] || 'kluivert').toLowerCase();
+          if (!['kluivert', 'kluivert.local', 'localhost', '127.0.0.1', 'kmp'].includes(host)) { print(`ping: ${h(host)}: ${L('this sandbox only reaches kluivert.local 😉', 'este entorno solo llega a kluivert.local 😉', 'aquest entorn només arriba a kluivert.local 😉')}`, 'warn'); return; }
+          print('PING kluivert.local (10.27.3.6) 56(84) bytes of data.', 'dim');
+          let n = 0;
+          for (let i = 1; i <= 4; i++) { await pause(420); if (cancel) break; print(`64 bytes from kluivert.local (10.27.3.6): icmp_seq=${i} ttl=64 time=${(0.3 + Math.random() * 1.6).toFixed(2)} ms`); n++; }
+          print(`--- kluivert.local ping statistics ---\n${n} packets transmitted, ${n} received, 0% packet loss`, 'dim');
+          if (!cancel) print(L('✔ Online and reachable — say hi with ', '✔ En línea y localizable — salúdame con ', '✔ En línia i localitzable — saluda’m amb ') + cmd('contact'), 'ok');
+        },
+        async traceroute(a) {
+          const hops = [['your-browser', '127.0.0.1'], ['github-pages.edge', '185.199.108.153'], ['lloret-de-mar.gw', '10.17.31.1'], ['institut-sa-palomera.smx', '10.20.25.1'], ['kians-room.lan', '192.168.27.1'], ['kluivert.local', '10.27.3.6']];
+          print(`traceroute to kluivert.local (10.27.3.6), ${hops.length} hops max`, 'dim');
+          for (let i = 0; i < hops.length; i++) { await pause(380); if (cancel) break; const ms = (2 + i * 3.1 + Math.random() * 2).toFixed(1); print(`${String(i + 1).padStart(2)}  ${h(hops[i][0])} (${hops[i][1]})  ${ms} ms${i === hops.length - 1 ? '  ✔' : ''}`, i === hops.length - 1 ? 'ok' : ''); }
+          if (!cancel) print(L('Destination reached. The last hop is a student who loves networks. 🌐', 'Destino alcanzado. El último salto es un estudiante al que le encantan las redes. 🌐', 'Destinació assolida. L’últim salt és un estudiant a qui li encanten les xarxes. 🌐'), 'dim');
+        },
+        lang(a) {
+          const l = (a[0] || '').toLowerCase();
+          if (!['en', 'es', 'ca'].includes(l)) { print(`lang: ${L('use', 'usa', 'fes servir')} ${cmd('lang en')} ${cmd('lang es')} ${cmd('lang ca')}`, 'warn'); return; }
+          I18n.set(l); print(L('Language: English ✔', 'Idioma: Español ✔', 'Idioma: Català ✔'), 'ok');
+        },
+        history() { hist.forEach((c, i) => print(`<span class="tm-dim">${String(i + 1).padStart(3)}</span>  ${cmd(c)}`)); },
+        clear() { out.textContent = ''; },
+        exit() { print('logout', 'dim'); setTimeout(() => destroy('terminal'), 250); },
+        date() { print(h(new Date().toLocaleString(I18n.locale, { dateStyle: 'full', timeStyle: 'short' }))); },
+        echo(a, raw) { print(h(raw)); },
+        async sudo(a, raw) {
+          if (/^hire\s+(kluivert|kmp|me)\b/i.test(raw)) {
+            const p = print(`[sudo] ${L('password for guest', 'contraseña para guest', 'contrasenya per a guest')}: `, 'dim');
+            for (let i = 0; i < 8 && !cancel; i++) { await pause(90); p.textContent += '•'; }
+            await pause(300); if (cancel) return;
+            print(L('✔ Access granted. Excellent decision. 🎉', '✔ Acceso concedido. Excelente decisión. 🎉', '✔ Accés concedit. Excel·lent decisió. 🎉'), 'ok');
+            await pause(700); if (!cancel) openApp('contact');
+            return;
+          }
+          print(L('guest is not in the sudoers file. This incident will be reported. 😉', 'guest no está en el archivo sudoers. Este incidente será reportado. 😉', 'guest no és al fitxer sudoers. Aquest incident serà notificat. 😉'), 'err');
+          print(L('Hint: ', 'Pista: ', 'Pista: ') + cmd('sudo hire kluivert'), 'dim');
+        },
+        rm() {
+          print(L('rm: permission denied — KLUIVERT OS protects its files 🛡️', 'rm: permiso denegado — KLUIVERT OS protege sus archivos 🛡️', 'rm: permís denegat — KLUIVERT OS protegeix els seus fitxers 🛡️'), 'err');
+          if (Motion.on()) { root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake'); }
+        },
+        coffee() { print(L('☕ Brewing… ERROR 418: I’m a teapot.', '☕ Preparando… ERROR 418: soy una tetera.', '☕ Preparant… ERROR 418: soc una tetera.'), 'warn'); },
+        hello() { print(L('Hi! 👋 Thanks for visiting. Try ', '¡Hola! 👋 Gracias por pasarte. Prueba ', 'Hola! 👋 Gràcies per passar-hi. Prova ') + cmd('neofetch') + ' · ' + cmd('sudo hire kluivert')); },
+      };
+      const ALIAS = { hi: 'hello', hola: 'hello', man: 'help', '?': 'help', dir: 'ls', cls: 'clear', quit: 'exit', logout: 'exit' };
+      async function run(raw) {
+        const line = raw.trim(); print(PS + h(line), 'in');
+        if (!line) return;
+        if (hist[hist.length - 1] !== line) hist.push(line); hi = hist.length;
+        const [w, ...a] = line.split(/\s+/), name = ALIAS[w.toLowerCase()] || w.toLowerCase(), rest = line.slice(w.length).trim();
+        const f = Object.prototype.hasOwnProperty.call(C, name) ? C[name] : null;
+        if (!f && APP[name]) { openApp(name); return; }   // typing an app name opens it
+        if (!f) {
+          const near = LIST.map(c => [c, dist(name, c)]).sort((x, y) => x[1] - y[1])[0];
+          print(`kosh: ${L('command not found', 'comando no encontrado', 'ordre no trobada')}: ${h(w)}`, 'err');
+          print(near && near[1] <= 2 ? L('Did you mean ', '¿Quisiste decir ', 'Volies dir ') + cmd(near[0]) + '?' : L('Type ', 'Escribe ', 'Escriu ') + cmd('help'), 'dim');
+          return;
+        }
+        busy = true; cancel = false; inp.disabled = true;
+        try { await f(a, rest); } finally { busy = false; cancel = false; inp.disabled = false; if (root.isConnected) inp.focus({ preventScroll: true }); }
+      }
+      form.addEventListener('submit', e => { e.preventDefault(); if (busy) return; const v = inp.value; inp.value = ''; run(v); });
+      root.addEventListener('click', e => {
+        const b = e.target.closest('.tm-cmd'); if (b) { if (!busy) run(b.dataset.cmd); return; }
+        if (!e.target.closest('a') && !getSelection().toString()) inp.focus({ preventScroll: true });
+      });
+      const complete = v => {
+        const parts = v.split(/\s+/);
+        if (parts.length === 1) return LIST.filter(c => c.startsWith(parts[0].toLowerCase()));
+        const pool = ['open', 'cd'].includes(parts[0]) ? Object.keys(APP) : parts[0] === 'ls' ? ['certificates', 'projects'] : parts[0] === 'lang' ? ['en', 'es', 'ca'] : ['ping', 'traceroute'].includes(parts[0]) ? ['kluivert'] : [];
+        return pool.filter(c => c.startsWith(parts[parts.length - 1].toLowerCase())).map(c => [...parts.slice(0, -1), c].join(' '));
+      };
+      document.addEventListener('keydown', e => {   // Ctrl+C works even while a command runs (the input is disabled then)
+        if (!root.isConnected || !(e.ctrlKey && e.key.toLowerCase() === 'c') || !busy || topApp() !== 'terminal') return;
+        cancel = true; print('^C', 'dim');
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp') { e.preventDefault(); if (hi > 0) { inp.value = hist[--hi]; } }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (hi < hist.length) { hi++; inp.value = hist[hi] || ''; } }
+        else if (e.key === 'Tab') {
+          if (!inp.value) return; e.preventDefault();
+          const m = complete(inp.value);
+          if (m.length === 1) inp.value = m[0] + (m[0].includes(' ') ? '' : ' ');
+          else if (m.length > 1) { print(PS + h(inp.value), 'in'); print(m.map(x => h(x.split(' ').pop())).join('   '), 'dim'); }
+        }
+        else if (e.ctrlKey && e.key.toLowerCase() === 'l') { e.preventDefault(); C.clear(); }
+        else if (e.ctrlKey && e.key.toLowerCase() === 'c' && !getSelection().toString()) { e.preventDefault(); print(PS + h(inp.value) + '^C', 'in'); inp.value = ''; }
+      });
+      const welcome = () => {
+        print('<span class="tm-k">KLUIVERT OS v2.0</span> <span class="tm-dim">· kosh terminal · tty1</span>');
+        print(L('Welcome! Type a command or tap one below. Start with ', '¡Bienvenido! Escribe un comando o toca uno de abajo. Empieza con ', 'Benvingut! Escriu una ordre o toca’n una de sota. Comença amb ') + cmd('help') + '.', 'dim');
+        print('');
+        chips.innerHTML = ['help', 'whoami', 'neofetch', 'ls', 'skills', 'ping kluivert', 'sudo hire kluivert'].map(c => cmd(c)).join('');
+      };
+      welcome();
+      // Opening the window focuses its body: hand the focus to the prompt (not on touch screens, where it would pop the keyboard).
+      body.addEventListener('focus', () => { if (matchMedia('(pointer: fine)').matches) inp.focus({ preventScroll: true }); });
+    }
     if (k === 'projects') Arcade.prefetch();
     if (k === 'arcade') {
       const st = $('[data-arc-stage]', body);
