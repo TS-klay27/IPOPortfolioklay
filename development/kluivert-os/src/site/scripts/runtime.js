@@ -69,6 +69,11 @@ forceMotion(); Motion.sub(forceMotion);
 const I18n = (() => {
   const LANGS = { en: 'en-GB', es: 'es-ES', ca: 'ca-ES' };
   let lang = 'en'; try { const s = localStorage.getItem('kos-lang'); if (s && s in LANGS) lang = s; } catch (_) {}
+  { // shared links: …/?lang=es#/resume or …/#/resume?lang=es choose the language (and remember it), then the URL is tidied
+    const re = /([?&])lang=([a-z]{2})(&?)/i, m = location.search.match(re) || location.hash.match(re);
+    if (m && m[2].toLowerCase() in LANGS) { lang = m[2].toLowerCase(); try { localStorage.setItem('kos-lang', lang); } catch (_) {} }
+    if (m) { const strip = s => s.replace(re, (_, a, l, b) => (b ? a : '')).replace(/[?&]$/, ''); history.replaceState(history.state, '', location.pathname + strip(location.search) + strip(location.hash)); }
+  }
   const WS = /\s+/g, norm = s => s.replace(WS, ' ').trim();
   const cache = {}, subs = new Set();
   function dict(l) {
@@ -600,7 +605,7 @@ const Boot = (() => {
 const OS = (() => {
   const osEl = $('#os'), winsEl = $('#os-wins'), runEl = $('#os-running'), menu = $('#os-menu'), startBtn = $('#os-start'), roomEl = $('#room'), view = $('#view');
   const wins = new Map(); let z = 10, isOpen = false, opening = null, cascade = 0, booted = false;
-  try { booted = sessionStorage.getItem('kos-booted') === '1'; } catch (_) {}
+  try { booted = localStorage.getItem('kos-booted') === '1'; } catch (_) {}   // full boot once; later visits get the short one
 
   $('#os-icons').innerHTML = ORDER.map((k, i) => `<button class="os-icon" type="button" data-route="${k}" style="--i:${i}"><span class="glyph"><svg class="i"><use href="#${APPS[k].icon}"/></svg></span>${APPS[k].title}</button>`).join('')
     + `<button class="os-icon" type="button" data-route="lab" style="--i:${ORDER.length}"><span class="glyph"><svg class="i"><use href="#i-room"/></svg></span>Kian's Room</button>`;
@@ -631,7 +636,7 @@ const OS = (() => {
     if (isOpen) return opening || undefined;
     isOpen = true; roomEl.classList.add('os-open'); toggleMenu(false);
     opening = (async () => {
-      const short = booted; booted = true; try { sessionStorage.setItem('kos-booted', '1'); } catch (_) {}
+      const short = booted; booted = true; try { localStorage.setItem('kos-booted', '1'); } catch (_) {}
       if (cinematic && !reduced()) { const quad = await Room.enter(); await Boot.expand(quad); await Boot.run(short); }
       else if (cinematic) { await Room.enter(); await Boot.dissolveIn(); await Boot.run(short); }
       else { Room.snapFocused(); view.classList.add('entering'); }
@@ -1079,7 +1084,7 @@ function sweep(el, { reveal = false, duration = 1600 } = {}) {
    INTRO — first screen, then into Kian's Room
    ======================================================================= */
 const Intro = (() => {
-  const el = $('#intro'), h1 = $('.in-name', el), cells = $('#term-cells'), btn = $('#intro-enter'), status = $('#intro-status');
+  const el = $('#intro'), h1 = $('.in-name', el), cells = $('#term-cells'), btn = $('#intro-enter'), quick = $('#intro-quick'), status = $('#intro-status');
   let n = 0, visible = false;
   h1.innerHTML = h1.dataset.lines.split('|').map((line, li, arr) => '<span class="ln" aria-hidden="true">' + [...line].map(ch => ch === ' ' ? `<span class="lt sp" style="--i:${n++}"> </span>` : `<span class="lt" style="--i:${n++}">${ch}</span>`).join('') + (li === arr.length - 1 ? `<span class="lt stop" style="--i:${n++}">.</span>` : '') + '</span>').join('');
   cells.innerHTML = '<i></i>'.repeat(24); const cellEls = $$('i', cells);
@@ -1109,7 +1114,7 @@ const Intro = (() => {
   }, { passive: true });
   el.addEventListener('pointerleave', () => { tx = ty = 0; onCard = false; sc.classList.remove('tilting'); sc.style.transform = ''; if (!tiltRaf) tiltRaf = requestAnimationFrame(tilt); });
   const countUp = () => { if (!Motion.on()) { count.textContent = '026'; return; } const t0 = performance.now() + 1100; const f = t => { const k = clamp((t - t0) / 1300); count.textContent = String(Math.round(ease(k) * 26)).padStart(3, '0'); if (k < 1 && visible) requestAnimationFrame(f); }; requestAnimationFrame(f); };
-  function reset() { btn.hidden = false; $('#term').hidden = true; status.innerHTML = 'A digital space for everything I create <span>✦</span>'; el.style.clipPath = ''; el.style.opacity = ''; }
+  function reset() { btn.hidden = false; quick.hidden = false; $('#term').hidden = true; status.innerHTML = 'A digital space for everything I create <span>✦</span>'; el.style.clipPath = ''; el.style.opacity = ''; }
   return {
     get visible() { return visible; },
     async show(animated) {
@@ -1118,7 +1123,7 @@ const Intro = (() => {
       Room.pause(); btn.focus({ preventScroll: true });
     },
     async leave() {
-      btn.hidden = true; $('#term').hidden = false; status.textContent = "Opening Kian's Room…";
+      btn.hidden = true; quick.hidden = true; $('#term').hidden = false; status.textContent = "Opening Kian's Room…";
       await animate(750, t => setTerm(ease(t)), true);
       Room.resume(); Room.playIntro();
       await sweep(el, { reveal: false, duration: 1500 });
@@ -1228,7 +1233,7 @@ const Arcade = (() => {
    ======================================================================= */
 const Router = (() => {
   let queue = Promise.resolve(), current = '', first = true;
-  const parse = () => { const h = decodeURIComponent(location.hash.replace(/^#\/?/, '')).toLowerCase(); return h === '' ? 'index' : ROUTES.includes(h) ? h : 'index'; };
+  const parse = () => { const h = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('?')[0].toLowerCase(); return h === '' ? 'index' : ROUTES.includes(h) ? h : 'index'; };
   const titles = { index: 'KLUIVERT | Kluivert Manuel Peralta Carrera', lab: "Kian's Room | KLUIVERT", os: 'KLUIVERT OS | Kluivert Peralta', arcade: 'KPC GAME | KLUIVERT OS' };
   const setTitle = r => { document.title = I18n.t(titles[r] || `${APPS[r].title} | KLUIVERT OS`); };
   I18n.sub(() => { if (current) setTitle(current); });
@@ -1249,12 +1254,18 @@ const Router = (() => {
   function go(r) { if (!ROUTES.includes(r)) r = 'os'; if (location.hash !== '#/' + r) history.pushState({ r }, '', '#/' + r); enqueue(r); }
   function init() { const r = parse(); if (location.hash !== '#/' + r) history.replaceState({ r }, '', '#/' + r); enqueue(r); }
   addEventListener('popstate', () => enqueue(parse()));
-  addEventListener('hashchange', () => { const r = parse(); if (r !== current) enqueue(r); });
+  addEventListener('hashchange', () => {
+    const m = location.hash.match(/[?&]lang=(en|es|ca)\b/i);   // same-page link such as #/resume?lang=es
+    if (m) { I18n.set(m[1].toLowerCase()); history.replaceState(history.state, '', location.pathname + location.search + location.hash.split('?')[0]); }
+    const r = parse(); if (r !== current) enqueue(r);
+  });
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-route]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
     e.preventDefault(); if (a.dataset.route === 'arcade') Arcade.launch(); go(a.dataset.route);
   });
   $('#intro-enter').addEventListener('click', e => { e.preventDefault(); go('lab'); });
+  // Recruiter shortcut: skips the room and the boot sequence, opens Contact with the Resume window on top.
+  $('#intro-quick').addEventListener('click', e => { e.preventDefault(); history.pushState({ r: 'resume' }, '', '#/resume'); enqueue('contact'); enqueue('resume'); });
   return { go, set, init };
 })();
 

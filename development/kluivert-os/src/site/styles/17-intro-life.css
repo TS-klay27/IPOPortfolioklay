@@ -86,3 +86,14 @@
 .in-motion{display:inline-flex;align-items:center;gap:8px;margin-left:14px;padding:7px 11px;border-radius:999px;border:1px solid var(--line-2);font:600 10px/1 var(--mono);letter-spacing:.18em;color:var(--muted);transition:border-color var(--t2),color var(--t2)}
 .in-motion:hover,.in-motion:focus-visible{border-color:var(--accent-2);color:var(--text)}
 .in-motion b{color:var(--accent-2);font-weight:600}
+
+/* Recruiter shortcut under the main button: quiet text link, clear on hover/focus */
+.in-quick{display:inline-flex;align-items:baseline;gap:6px;margin:-4px 0 0 4px;padding:4px 2px;font:500 12px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none;border-radius:6px}
+.in-quick .q-v{color:var(--accent-hi);background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;transition:background-size var(--t2) var(--ease)}
+.in-quick b{color:var(--accent-hi);transition:transform var(--t2) var(--ease)}
+.in-quick:hover .q-v,.in-quick:focus-visible .q-v{background-size:100% 1px}
+.in-quick:hover b,.in-quick:focus-visible b{transform:translateX(4px)}
+.in-quick:focus-visible{outline:2px solid var(--accent-hi);outline-offset:3px}
+.in-quick[hidden]{display:none}
+@media (max-width:520px){.in-quick .q-k{display:none}}
+@media (pointer:coarse){.in-quick{padding:10px 4px;margin:-10px 0 -6px 2px}}   /* bigger touch target, same layout */
