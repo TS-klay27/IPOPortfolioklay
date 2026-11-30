@@ -642,8 +642,10 @@ const Ach = (() => {
     ['contact', "Let's talk", 'Reach out by email or phone.'],
     ['sudo', 'Hired!', 'Find the hidden sudo command.', 0, true],
     ['idle', 'Shh… they’re playing', 'Watch the desktop icons play.', 0, true],
+    ['konami', 'Old school', 'Enter the Konami code on the desktop.', 0, true],
+    ['party', 'Party mode', 'Tap the avatar five times.', 0, true],
   ];
-  const HINT = { sudo: 'Hint: the Terminal has superpowers.', idle: 'Hint: sometimes doing nothing is the answer.' };
+  const HINT = { sudo: 'Hint: the Terminal has superpowers.', idle: 'Hint: sometimes doing nothing is the answer.', konami: 'Hint: ↑ ↑ ↓ ↓ … a classic.', party: 'Hint: say hi to the user widget. Repeatedly.' };
   const KEY = 'kos-ach', PARTS = 'kos-ach-parts', GAME = 'kpc-shift-protocol-v1';
   const load = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } };
   const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -1336,6 +1338,76 @@ const Arcade = (() => {
       hideT = setTimeout(() => { if (!isOpen) el.hidden = true; }, reduced() ? 0 : 420);
     },
   };
+})();
+
+/* =======================================================================
+   EASTER EGGS — the Konami code rains code over the desktop; tapping the
+   avatar five times throws confetti. Short canvas effects that stop on
+   their own; with reduced motion only the message and the reward remain.
+   ======================================================================= */
+const Fun = (() => {
+  let busy = false;
+  function layer() {
+    const c = document.createElement('canvas'); c.className = 'fun-fx'; c.setAttribute('aria-hidden', 'true');
+    const dpr = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+    document.body.append(c); const g = c.getContext('2d'); g.scale(dpr, dpr); return [c, g];
+  }
+  function run(ms, step) {   // one rAF loop, ~30 fps, removed at the end or as soon as the tab is hidden
+    return new Promise(res => {
+      const [c, g] = layer(); const t0 = performance.now(); let last = 0;
+      const end = () => { c.classList.add('out'); setTimeout(() => { c.remove(); res(); }, 400); };
+      (function f(now) {
+        if (document.hidden) return end();
+        const t = now - t0; if (t > ms) return end();
+        if (now - last >= 32) { last = now; step(g, t, ms); }
+        requestAnimationFrame(f);
+      })(t0);
+    });
+  }
+  async function matrix() {
+    Ach.unlock('konami'); toast(I18n.t('Wake up, Kluivert… 🟩'));
+    if (busy || !Motion.on()) return; busy = true;
+    const W = innerWidth, H = innerHeight, fs = 16, cols = Math.ceil(W / fs), y = Array.from({ length: cols }, () => Math.random() * -H / fs);
+    const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789KLUIVERTSMX<>/{}';
+    await run(6000, (g, t, ms) => {
+      g.fillStyle = 'rgba(2,12,10,.16)'; g.fillRect(0, 0, W, H);
+      g.font = `${fs}px ${getComputedStyle(document.body).getPropertyValue('--mono') || 'monospace'}`;
+      const fade = t > ms - 900 ? (ms - t) / 900 : 1;
+      for (let i = 0; i < cols; i++) {
+        const ch = chars[(Math.random() * chars.length) | 0], x = i * fs, yy = y[i] * fs;
+        g.fillStyle = `rgba(180,255,220,${.95 * fade})`; g.fillText(ch, x, yy);
+        g.fillStyle = `rgba(24,220,150,${.55 * fade})`; g.fillText(chars[(Math.random() * chars.length) | 0], x, yy - fs);
+        y[i] = yy > H && Math.random() > .96 ? 0 : y[i] + 1;
+      }
+    });
+    busy = false;
+  }
+  async function confetti(x, y) {
+    Ach.unlock('party'); toast(I18n.t('🎉 Thanks for stopping by!'));
+    if (busy || !Motion.on()) return; busy = true;
+    const col = ['#5ff3e6', '#18B7A0', '#2AC7C9', '#8C7BD8', '#ffd58f', '#ff9fb0', '#E2F3F1'];
+    const P = Array.from({ length: 140 }, () => { const a = Math.random() * Math.PI * 2, v = 4 + Math.random() * 9; return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 6, s: 4 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: col[(Math.random() * col.length) | 0] }; });
+    await run(2200, (g, t, ms) => {
+      g.clearRect(0, 0, innerWidth, innerHeight); g.globalAlpha = t > ms - 600 ? (ms - t) / 600 : 1;
+      for (const p of P) { p.vy += .45; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; g.save(); g.translate(p.x, p.y); g.rotate(p.r); g.fillStyle = p.c; g.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); g.restore(); }
+    });
+    busy = false;
+  }
+  // Konami code: ↑ ↑ ↓ ↓ ← → ← → B A, while the desktop is open.
+  const K = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']; let ki = 0;
+  document.addEventListener('keydown', e => {
+    if (!OS.isOpen) { ki = 0; return; }
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    ki = k === K[ki] ? ki + 1 : (k === K[0] ? 1 : 0);
+    if (ki === K.length) { ki = 0; matrix(); }
+  });
+  // The avatar in the user widget: five taps within two seconds.
+  let taps = [];
+  $('.wg-who img').addEventListener('click', e => {
+    const now = performance.now(); taps = taps.filter(t => now - t < 2000); taps.push(now);
+    if (taps.length >= 5) { taps = []; confetti(e.clientX, e.clientY); }
+  });
+  return { matrix, confetti };
 })();
 
 /* =======================================================================

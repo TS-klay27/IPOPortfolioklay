@@ -47,3 +47,8 @@
 @media (max-width:620px){.ach-list{grid-template-columns:1fr}.ach-pop{right:12px;bottom:80px}}
 @media (prefers-reduced-motion:reduce){html:not(.motion-forced) .ach-pop{transform:none;transition:opacity .3s}html:not(.motion-forced) .ach-pop.on .ach-ic{animation:none}html:not(.motion-forced) .ach-dlg{animation:none}}
 @media (max-height:780px) and (min-width:821px){.os-widget .wg-ach{display:none}}   /* short screens: the K menu and the Terminal still list the achievements */
+
+/* Easter egg effects: a full-screen canvas above everything, never catching clicks */
+.fun-fx{position:fixed;inset:0;width:100vw;height:100vh;z-index:125;pointer-events:none;transition:opacity .4s}
+.fun-fx.out{opacity:0}
+.wg-who img{cursor:pointer}

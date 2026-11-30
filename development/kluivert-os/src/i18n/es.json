@@ -1,4 +1,14 @@
 {
+ "fun": {
+  "Wake up, Kluivert… 🟩": "Despierta, Kluivert… 🟩",
+  "🎉 Thanks for stopping by!": "🎉 ¡Gracias por pasarte!",
+  "Old school": "De la vieja escuela",
+  "Enter the Konami code on the desktop.": "Introduce el código Konami en el escritorio.",
+  "Party mode": "Modo fiesta",
+  "Tap the avatar five times.": "Toca el avatar cinco veces.",
+  "Hint: ↑ ↑ ↓ ↓ … a classic.": "Pista: ↑ ↑ ↓ ↓ … un clásico.",
+  "Hint: say hi to the user widget. Repeatedly.": "Pista: saluda al widget de usuario. Varias veces."
+ },
  "taskmgr": {
   "Task Manager": "Administrador de tareas",
   "Processes": "Procesos",

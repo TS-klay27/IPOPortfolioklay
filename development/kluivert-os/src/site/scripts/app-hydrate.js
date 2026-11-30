@@ -189,11 +189,12 @@
         ['ping kluivert', L('check if I am online', 'comprobar si estoy en línea', 'comprovar si estic en línia')],
         ['traceroute kluivert', L('follow the route to me', 'seguir la ruta hasta mí', 'seguir la ruta fins a mi')],
         ['lang en|es|ca', L('change the language', 'cambiar el idioma', 'canviar l’idioma')],
+        ['git log', L('my story, commit by commit', 'mi historia, commit a commit', 'la meva història, commit a commit')],
         ['top', L('my skills as running processes (Task Manager)', 'mis habilidades como procesos (Administrador de tareas)', 'les meves habilitats com a processos (Administrador de tasques)')],
         ['achievements', L('your progress exploring this portfolio', 'tu progreso explorando este portfolio', 'el teu progrés explorant aquest portfolio')],
         ['history · clear · exit', L('previous commands · clean screen · close', 'comandos anteriores · limpiar · cerrar', 'ordres anteriors · netejar · tancar')],
       ];
-      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello', 'achievements', 'taskmgr', 'top', 'kill'];
+      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello', 'achievements', 'taskmgr', 'top', 'kill', 'git'];
       const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
       const openApp = (name, quiet) => {
         if ((name || '').toLowerCase() === 'achievements') { Ach.show(); return; }
@@ -291,6 +292,23 @@
           if (w === 'procrastination') { print(L('procrastination.exe ended. Productivity +100% ✔', 'procrastination.exe finalizado. Productividad +100% ✔', 'procrastination.exe finalitzat. Productivitat +100% ✔'), 'ok'); Ach.unlock('kill'); return; }
           if (w === 'curiosity') { print(L('kill: curiosity.exe is a critical process — access denied', 'kill: curiosity.exe es un proceso crítico — acceso denegado', 'kill: curiosity.exe és un procés crític — accés denegat'), 'err'); return; }
           print(L(`kill: ${h(w)}: skills cannot be uninstalled 😉 — try `, `kill: ${h(w)}: las habilidades no se desinstalan 😉 — prueba `, `kill: ${h(w)}: les habilitats no es desinstal·len 😉 — prova `) + cmd('top'), 'warn');
+        },
+        git(a) {
+          if ((a[0] || '').toLowerCase() !== 'log') { print(L('git: only `git log` is available in this repository 🙂', 'git: en este repositorio solo está disponible `git log` 🙂', 'git: en aquest repositori només hi ha `git log` 🙂'), 'warn'); return; }
+          // The story, newest first. Only facts shown elsewhere in this portfolio; years only where the CV gives them.
+          const LOG = [
+            ['a7f3c21', 'HEAD -> main', L('feat: building KLUIVERT OS — terminal, task manager and achievements', 'feat: construyendo KLUIVERT OS — terminal, administrador de tareas y logros', 'feat: construint KLUIVERT OS — terminal, administrador de tasques i assoliments')],
+            ['5c9e0b4', '', L('feat(lilith): keep developing my AI assistant (in progress)', 'feat(lilith): sigo desarrollando mi asistente de IA (en curso)', 'feat(lilith): continuo desenvolupant el meu assistent d’IA (en curs)')],
+            ['e81d6fa', '', L('feat(game): ship KPC GAME — 25 levels, 5 zones', 'feat(game): publico KPC GAME — 25 niveles, 5 zonas', 'feat(game): publico KPC GAME — 25 nivells, 5 zones')],
+            ['3b27d90', '', L('feat(7hhep): write my personal mission and the 7 habits', 'feat(7hhep): escribo mi misión personal y los 7 hábitos', 'feat(7hhep): escric la meva missió personal i els 7 hàbits')],
+            ['9d04e17', '', L(`cert: ${CERTS.length} certificates — networks (CCNA intro), Linux, Windows, Office, AI, hardware`, `cert: ${CERTS.length} certificados — redes (CCNA intro), Linux, Windows, Office, IA, hardware`, `cert: ${CERTS.length} certificats — xarxes (CCNA intro), Linux, Windows, Office, IA, maquinari`)],
+            ['b6a1c58', 'tag: 2025', L('edu: start SMX at Institut Sa Palomera — now in the second year', 'edu: empiezo SMX en el Institut Sa Palomera — ahora en segundo curso', 'edu: començo SMX a l’Institut Sa Palomera — ara a segon curs')],
+            ['42ef7a3', 'tag: 2022', L('work: seasonal waiter at 54 Classic Dinner, Lloret de Mar (summers 2022–2026)', 'work: camarero de temporada en 54 Classic Dinner, Lloret de Mar (veranos 2022–2026)', 'work: cambrer de temporada a 54 Classic Dinner, Lloret de Mar (estius 2022–2026)')],
+            ['0c3d8e5', '', L('edu: ESO at Institut Rocagrossa', 'edu: ESO en el Institut Rocagrossa', 'edu: ESO a l’Institut Rocagrossa')],
+            ['1a2b3c4', '', L('init: roots in Ecuador, a new home in Spain', 'init: raíces en Ecuador, un nuevo hogar en España', 'init: arrels a l’Equador, una nova llar a Espanya')],
+          ];
+          LOG.forEach(([sha, ref, msg]) => print(`<span class="tm-warn">${sha}</span>${ref ? ` <span class="tm-acc">(${h(ref)})</span>` : ''} ${h(msg)}`));
+          print(L('Years appear only where my CV states them.', 'Los años solo aparecen donde mi CV los indica.', 'Els anys només apareixen on el meu CV els indica.'), 'dim');
         },
         coffee() { print(L('☕ Brewing… ERROR 418: I’m a teapot.', '☕ Preparando… ERROR 418: soy una tetera.', '☕ Preparant… ERROR 418: soc una tetera.'), 'warn'); },
         hello() { print(L('Hi! 👋 Thanks for visiting. Try ', '¡Hola! 👋 Gracias por pasarte. Prueba ', 'Hola! 👋 Gràcies per passar-hi. Prova ') + cmd('neofetch') + ' · ' + cmd('sudo hire kluivert')); },
