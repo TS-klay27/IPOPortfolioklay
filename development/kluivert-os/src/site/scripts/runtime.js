@@ -38,8 +38,9 @@ const APPS = {
   '7hhep':      { title: '7HHEP.EXE',    icon: 'i-layers', w: 1200, h: 820, path: 'KMP://7HHEP.EXE', bare: true },   // bare: full-bleed app, no page footer
   contact:      { title: 'Contact',      icon: 'i-mail',   w: 980,  h: 640, bare: true },
   terminal:     { title: 'Terminal',     icon: 'i-terminal', w: 880, h: 580, path: 'KMP://KOSH', bare: true },
+  taskmgr:      { title: 'Task Manager', icon: 'i-cpu',    w: 1040, h: 660, path: 'KMP://TASKMGR', bare: true },
 };
-const ORDER = ['about', 'resume', 'certificates', 'projects', '7hhep', 'contact', 'terminal'];   // KPC GAME lives inside Projects
+const ORDER = ['about', 'resume', 'certificates', 'projects', '7hhep', 'contact', 'terminal', 'taskmgr'];   // KPC GAME lives inside Projects
 // Certificates: [title, category, PDF file, preview image] — shown by the Certificates app and listed by the Terminal.
 const CERTS = [
   ['Sustainability Applied to Production Systems', 'Sustainability', '01_Sustainability_Applied_to_Production_Systems.pdf', '%%IMG_CERT1%%'],
@@ -636,6 +637,7 @@ const Ach = (() => {
     ['zone', 'Zone master', 'Clear the first zone of KPC GAME.'],
     ['term', "I'm in", 'Run a command in the Terminal.'],
     ['net', 'Network engineer', 'Ping and traceroute kluivert.', 2],
+    ['kill', 'Productivity boost', 'End procrastination.exe in the Task Manager.'],
     ['lang', 'Polyglot', 'Switch the language.'],
     ['contact', "Let's talk", 'Reach out by email or phone.'],
     ['sudo', 'Hired!', 'Find the hidden sudo command.', 0, true],

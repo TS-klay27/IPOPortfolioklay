@@ -931,3 +931,24 @@
     <div class="tm-chips" aria-label="Suggested commands"></div>
   </div>
 </template>
+
+<!-- ============ TASK MANAGER — skills as running processes ============ -->
+<template id="tpl-taskmgr">
+  <div class="tk">
+    <header class="tk-head">
+      <div class="tk-stat"><small>CPU</small><b data-tk="cpu">0%</b><svg class="tk-spark" viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline data-tk="spark" points=""/></svg></div>
+      <div class="tk-stat"><small>Processes</small><b data-tk="count">0</b></div>
+      <div class="tk-stat"><small>Certificates</small><b data-tk="certs">11</b></div>
+      <div class="tk-stat"><small>Uptime</small><b data-tk="up">0:00</b></div>
+    </header>
+    <div class="tk-tools">
+      <label class="tk-search"><svg class="i" aria-hidden="true"><use href="#i-spark"/></svg><input type="search" data-tk="q" placeholder="Search processes" aria-label="Search processes" autocomplete="off"></label>
+      <div class="tk-cats" role="group" aria-label="Filter by category"></div>
+    </div>
+    <div class="tk-table" role="table" aria-label="Processes">
+      <div class="tk-row tk-th" role="row"><button type="button" role="columnheader" data-sort="name">Name</button><span role="columnheader">Category</span><span role="columnheader" class="tk-src">Source</span><span role="columnheader">Status</span><button type="button" role="columnheader" data-sort="cpu" class="tk-num">CPU</button></div>
+      <div class="tk-body" data-tk="rows"></div>
+    </div>
+    <footer class="tk-foot"><span class="tk-note">CPU is just for fun — every process is a real skill, and its source says where it comes from.</span><button class="btn tk-end" type="button" data-tk="end" disabled>End task</button></footer>
+  </div>
+</template>

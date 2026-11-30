@@ -163,7 +163,7 @@
       const pause = ms => wait(ms);   // simulated network timing, not an animation: same pace with reduced motion
       const PS = '<span class="tm-ps">guest@kluivert-os:~$</span> ';
       const t0 = performance.now(), hist = []; let hi = 0, busy = false, cancel = false;
-      const APP = { about: 'about', resume: 'resume', cv: 'resume', certificates: 'certificates', certs: 'certificates', projects: 'projects', '7hhep': '7hhep', '7hhep.exe': '7hhep', habits: '7hhep', contact: 'contact', game: 'arcade', 'kpc-game': 'arcade', kpc: 'arcade', 'kpc-game.exe': 'arcade', room: 'lab' };
+      const APP = { taskmgr: 'taskmgr', 'task-manager': 'taskmgr', about: 'about', resume: 'resume', cv: 'resume', certificates: 'certificates', certs: 'certificates', projects: 'projects', '7hhep': '7hhep', '7hhep.exe': '7hhep', habits: '7hhep', contact: 'contact', game: 'arcade', 'kpc-game': 'arcade', kpc: 'arcade', 'kpc-game.exe': 'arcade', room: 'lab' };
       const go = r => { if (r === 'arcade') Arcade.launch(); Router.go(r); };
       const CV_PDF = 'pdfs/CV-Europass-Kluivert-Peralta.pdf', MISSION_PDF = 'pdfs/%%MISSION_PDF%%';
       const PROJECTS = () => [
@@ -189,10 +189,11 @@
         ['ping kluivert', L('check if I am online', 'comprobar si estoy en línea', 'comprovar si estic en línia')],
         ['traceroute kluivert', L('follow the route to me', 'seguir la ruta hasta mí', 'seguir la ruta fins a mi')],
         ['lang en|es|ca', L('change the language', 'cambiar el idioma', 'canviar l’idioma')],
+        ['top', L('my skills as running processes (Task Manager)', 'mis habilidades como procesos (Administrador de tareas)', 'les meves habilitats com a processos (Administrador de tasques)')],
         ['achievements', L('your progress exploring this portfolio', 'tu progreso explorando este portfolio', 'el teu progrés explorant aquest portfolio')],
         ['history · clear · exit', L('previous commands · clean screen · close', 'comandos anteriores · limpiar · cerrar', 'ordres anteriors · netejar · tancar')],
       ];
-      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello', 'achievements'];
+      const LIST = ['help', 'whoami', 'neofetch', 'ls', 'open', 'cd', 'cat', 'skills', 'cv', 'contact', 'ping', 'traceroute', 'lang', 'history', 'clear', 'exit', 'date', 'echo', 'sudo', 'rm', 'coffee', 'hello', 'achievements', 'taskmgr', 'top', 'kill'];
       const dist = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
       const openApp = (name, quiet) => {
         if ((name || '').toLowerCase() === 'achievements') { Ach.show(); return; }
@@ -283,10 +284,18 @@
           Ach.LIST.forEach(([id, t, d, , secret]) => { const on = Ach.has(id), hide = secret && !on; print(`<span class="${on ? 'tm-ok' : 'tm-dim'}">${on ? '✔' : '·'}</span> ${hide ? '???' : `<span class="${on ? 'tm-k' : ''}">${h(I18n.t(t))}</span>`} <span class="tm-dim">— ${h(I18n.t(hide ? 'Hidden achievement' : d))}</span>`); });
           print(`<span class="tm-k">${Ach.count()} / ${Ach.total}</span> · ` + cmd('open achievements', L('view all', 'ver todos', 'veure’ls tots')));
         },
+        taskmgr() { openApp('taskmgr'); },
+        kill(a) {
+          const w = (a[a.length - 1] || '').toLowerCase().replace(/\.exe$/, '');
+          if (!w) { print(`kill: ${L('usage', 'uso', 'ús')}: kill &lt;process&gt;`, 'warn'); return; }
+          if (w === 'procrastination') { print(L('procrastination.exe ended. Productivity +100% ✔', 'procrastination.exe finalizado. Productividad +100% ✔', 'procrastination.exe finalitzat. Productivitat +100% ✔'), 'ok'); Ach.unlock('kill'); return; }
+          if (w === 'curiosity') { print(L('kill: curiosity.exe is a critical process — access denied', 'kill: curiosity.exe es un proceso crítico — acceso denegado', 'kill: curiosity.exe és un procés crític — accés denegat'), 'err'); return; }
+          print(L(`kill: ${h(w)}: skills cannot be uninstalled 😉 — try `, `kill: ${h(w)}: las habilidades no se desinstalan 😉 — prueba `, `kill: ${h(w)}: les habilitats no es desinstal·len 😉 — prova `) + cmd('top'), 'warn');
+        },
         coffee() { print(L('☕ Brewing… ERROR 418: I’m a teapot.', '☕ Preparando… ERROR 418: soy una tetera.', '☕ Preparant… ERROR 418: soc una tetera.'), 'warn'); },
         hello() { print(L('Hi! 👋 Thanks for visiting. Try ', '¡Hola! 👋 Gracias por pasarte. Prueba ', 'Hola! 👋 Gràcies per passar-hi. Prova ') + cmd('neofetch') + ' · ' + cmd('sudo hire kluivert')); },
       };
-      const ALIAS = { ach: 'achievements', trophies: 'achievements', hi: 'hello', hola: 'hello', man: 'help', '?': 'help', dir: 'ls', cls: 'clear', quit: 'exit', logout: 'exit' };
+      const ALIAS = { top: 'taskmgr', htop: 'taskmgr', ps: 'taskmgr', ach: 'achievements', trophies: 'achievements', hi: 'hello', hola: 'hello', man: 'help', '?': 'help', dir: 'ls', cls: 'clear', quit: 'exit', logout: 'exit' };
       async function run(raw) {
         const line = raw.trim(); print(PS + h(line), 'in');
         if (!line) return;
@@ -339,6 +348,93 @@
       welcome();
       // Opening the window focuses its body: hand the focus to the prompt (not on touch screens, where it would pop the keyboard).
       body.addEventListener('focus', () => { if (matchMedia('(pointer: fine)').matches) inp.focus({ preventScroll: true }); });
+    }
+    if (k === 'taskmgr') {
+      // Every process is a real skill or project from the CV, with the source that backs it; CPU is decorative.
+      const root = $('.tk', body), rowsEl = $('[data-tk="rows"]', root), endBtn = $('[data-tk="end"]', root), q = $('[data-tk="q"]', root), cats = $('.tk-cats', root);
+      const P = [
+        ['networking.exe', 'Computer Networking', 'Networks', 'SMX · CCNA certificate', 18],
+        ['net-config.sys', 'Network Configuration', 'Networks', 'SMX', 12],
+        ['net-troubleshoot.exe', 'Network Troubleshooting', 'Networks', 'SMX', 10],
+        ['net-security.dll', 'Network Security Fundamentals', 'Networks', 'SMX', 6],
+        ['winadmin.exe', 'Windows System Administration', 'Systems', 'SMX · certificate', 14],
+        ['linux-admin', 'Linux System Administration', 'Systems', 'SMX · certificate', 14],
+        ['os-install.exe', 'Operating System Installation', 'Systems', 'SMX', 8],
+        ['users-groups.msc', 'User and Group Management', 'Systems', 'SMX', 6],
+        ['virtualbox.exe', 'Virtual machines', 'Systems', 'SMX', 9],
+        ['automation.sh', 'Task Automation', 'Systems', 'SMX', 5],
+        ['phone-repair.exe', 'Basic Mobile Phone Repair', 'Hardware', 'Certificate', 4],
+        ['excel.exe', 'Advanced Microsoft Excel', 'Office', '2 certificates', 11],
+        ['access.exe', 'Microsoft Access', 'Office', 'Certificate', 4],
+        ['word.exe', 'Microsoft Word', 'Office', 'Certificate', 3],
+        ['powerpnt.exe', 'Microsoft PowerPoint', 'Office', 'Certificate', 3],
+        ['outlook.exe', 'Email and calendar (Outlook)', 'Office', 'Certificate', 2],
+        ['ai-tools.exe', 'Artificial Intelligence Tools', 'AI', 'Certificate', 9],
+        ['kpc-game.exe', 'Game development · KPC GAME', 'Projects', 'Project', 10],
+        ['lilith.ai', 'Lilith · AI assistant', 'Projects', 'Project in development', 7],
+        ['customer-service.exe', 'Customer Service', 'Personal', 'Work experience 2022–2026', 6],
+        ['teamwork.dll', 'Teamwork', 'Personal', 'Work experience', 6],
+        ['pressure.sys', 'Working under Pressure', 'Personal', 'Work experience', 5],
+        ['curiosity.exe', 'Curiosity', 'System', 'Always on', 16, 'critical'],
+        ['coffee.service', 'Coffee', 'System', 'Background service', 1, 'idle'],
+        ['procrastination.exe', 'Procrastination', 'System', 'Unknown publisher', 0, 'notresp'],
+      ].map(([exe, label, cat, src, base, st = 'run'], i) => ({ i, exe, label, cat, src, base, st, cpu: base }));
+      const ST = { run: 'Running', critical: 'Critical', idle: 'Idle', notresp: 'Not responding', ended: 'Ended' };
+      const CATS = ['All', 'Networks', 'Systems', 'Office', 'AI', 'Hardware', 'Projects', 'Personal', 'System'];
+      let cat = 'All', sort = 'cpu', dir = 'desc', sel = null; const hist = [], t0 = performance.now();
+      cats.innerHTML = CATS.map(c => `<button type="button" aria-pressed="${c === 'All'}" data-cat="${c}">${c}</button>`).join('');
+      $('[data-tk="certs"]', root).textContent = String(CERTS.length);
+      const alive = () => P.filter(p => p.st !== 'ended');
+      const shown = () => {
+        const term = q.value.trim().toLowerCase();
+        return alive().filter(p => (cat === 'All' || p.cat === cat) && (!term || (p.exe + ' ' + p.label + ' ' + I18n.t(p.label) + ' ' + p.src).toLowerCase().includes(term)))
+          .sort((a, b) => sort === 'name' ? a.exe.localeCompare(b.exe) * (dir === 'asc' ? 1 : -1) : (b.cpu - a.cpu) * (dir === 'asc' ? -1 : 1));
+      };
+      function render() {
+        const list = shown();
+        rowsEl.innerHTML = list.length ? list.map(p => `<button type="button" class="tk-row" role="row" data-i="${p.i}" aria-selected="${sel === p.i}"><span class="tk-n" role="cell"><code>${p.exe}</code><span>${p.label}</span></span><span class="tk-c" role="cell">${p.cat}</span><span class="tk-src" role="cell">${p.src}</span><span class="tk-st ${p.st}" role="cell">${ST[p.st]}</span><span class="tk-cpu" role="cell" style="--v:${(p.cpu * 4).toFixed(0)}"><span data-cpu>${p.cpu.toFixed(1)}%</span><i></i></span></button>`).join('')
+          : '<div class="tk-empty">No processes match.</div>';
+        $('[data-tk="count"]', root).textContent = String(alive().length);
+        endBtn.disabled = sel === null || !alive().some(p => p.i === sel);
+        $$('[data-sort]', root).forEach(b => { if (b.dataset.sort === sort) b.dataset.dir = dir; else delete b.dataset.dir; });
+      }
+      // Live numbers: a gentle random walk around each base value, painted in place (no re-sort while the visitor reads).
+      function tick() {
+        if (!body.isConnected) { clearInterval(iv); return; }
+        if (document.hidden || body.closest('.win').classList.contains('min')) return;
+        let total = 0;
+        alive().forEach(p => { const b = p.st === 'notresp' ? 0 : p.base; p.cpu = Math.max(0, b + (Math.random() - .5) * Math.max(1, b * .5)); total += p.cpu; });
+        total = Math.min(100, total / 4);
+        $('[data-tk="cpu"]', root).textContent = Math.round(total) + '%';
+        hist.push(total); if (hist.length > 40) hist.shift();
+        const lo = Math.min(...hist) - 2, hiV = Math.max(...hist) + 2, n = hist.length;   // right-aligned, scaled to its own range so the movement reads
+        $('[data-tk="spark"]', root).setAttribute('points', hist.map((v, i) => `${(120 - (n - 1 - i) * 120 / 39).toFixed(1)},${(30 - (v - lo) / (hiV - lo) * 28).toFixed(1)}`).join(' '));
+        const s = Math.floor((performance.now() - t0) / 1000); $('[data-tk="up"]', root).textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        $$('.tk-body .tk-row', root).forEach(r => { const p = P[+r.dataset.i], c = r.querySelector('.tk-cpu'); c.style.setProperty('--v', (p.cpu * 4).toFixed(0)); c.querySelector('[data-cpu]').textContent = p.cpu.toFixed(1) + '%'; });
+      }
+      const iv = setInterval(tick, 1500);
+      function end() {
+        const p = P[sel]; if (!p || p.st === 'ended') return;
+        if (p.exe === 'procrastination.exe') {
+          p.st = 'ended'; const r = rowsEl.querySelector(`[data-i="${p.i}"]`); if (r) r.classList.add('gone');
+          toast(I18n.t('procrastination.exe ended. Productivity +100%')); Ach.unlock('kill'); sel = null; setTimeout(render, reduced() ? 0 : 360); return;
+        }
+        if (p.exe === 'coffee.service') { toast(I18n.t('coffee.service restarted automatically ☕')); return; }
+        if (p.st === 'critical') { toast(I18n.t('Access denied: curiosity.exe is a critical process')); return; }
+        toast(I18n.t('Access denied: skills cannot be uninstalled 😉'));
+      }
+      rowsEl.addEventListener('click', e => { const r = e.target.closest('.tk-row'); if (!r) return; sel = +r.dataset.i; $$('.tk-body .tk-row', root).forEach(x => x.setAttribute('aria-selected', String(x === r))); endBtn.disabled = false; });
+      rowsEl.addEventListener('dblclick', e => { if (e.target.closest('.tk-row')) end(); });
+      rowsEl.addEventListener('keydown', e => {
+        const rows = $$('.tk-body .tk-row', root), i = rows.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]; if (n) { n.focus(); n.click(); } }
+        else if (e.key === 'Delete') { e.preventDefault(); end(); }
+      });
+      endBtn.addEventListener('click', end);
+      q.addEventListener('input', render);
+      cats.addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (!b) return; cat = b.dataset.cat; $$('button', cats).forEach(x => x.setAttribute('aria-pressed', String(x === b))); render(); });
+      $$('[data-sort]', root).forEach(b => b.addEventListener('click', () => { if (sort === b.dataset.sort) dir = dir === 'asc' ? 'desc' : 'asc'; else { sort = b.dataset.sort; dir = sort === 'name' ? 'asc' : 'desc'; } render(); }));
+      tick(); render();
     }
     if (k === 'projects') Arcade.prefetch();
     if (k === 'arcade') {
