@@ -166,6 +166,26 @@ execFileSync(process.execPath, [path.join(__dirname, 'translate-game.js'), path.
 const GAMES = ['kpc-game.html', ...I18N_LANGS.map(l => `kpc-game.${l}.html`)];
 for (const l of I18N_LANGS) execFileSync(process.execPath, [path.join(__dirname, 'localize-game.js'), path.join(SRC, 'game/kpc-game.es.html'), path.join(SRC, `i18n/game-${l}.json`), path.join(OUT, `kpc-game.${l}.html`)], { stdio: 'pipe' });
 
+// ---------- 5. Content-Security-Policy ----------
+// GitHub Pages cannot send headers, so the policy goes in a <meta>. Only the page's own inline scripts may run
+// (allowed by their sha256), nothing is loaded from other sites, no plugins, no <base> hijack, forms stay on-site.
+// Inline styles stay allowed: the markup uses style="--i:…" custom properties everywhere.
+const crypto = require('crypto');
+const csp = t => {
+  const hashes = [...t.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)]
+    .map(m => `'sha256-${crypto.createHash('sha256').update(m[1], 'utf8').digest('base64')}'`);
+  if (!hashes.length) throw Error('no inline script found for the CSP');
+  return [`default-src 'self'`, `script-src ${hashes.join(' ')}`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data:`,
+    `font-src 'self'`, `connect-src 'self'`, `frame-src 'self'`, `worker-src 'none'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`].join('; ');
+};
+for (const f of ['index.html', ...GAMES, '404.html']) {
+  const fp = path.join(OUT, f), t = fs.readFileSync(fp, 'utf8');
+  if (t.includes('Content-Security-Policy')) throw Error(f + ' already has a CSP');
+  const parts = t.split(/(<meta charset="utf-8">)/i);
+  if (parts.length !== 3) throw Error(f + ': expected exactly one <meta charset="utf-8">');
+  fs.writeFileSync(fp, parts[0] + parts[1] + '\n<meta http-equiv="Content-Security-Policy" content="' + csp(t) + '">' + parts[2]);
+}
+
 // ---------- 5. syntax check of every inline script ----------
 const vm = require('vm');
 for (const f of ['index.html', ...GAMES, '404.html']) {
