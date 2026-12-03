@@ -825,7 +825,7 @@ const Ach = (() => {
     ['tour', 'Grand tour', 'Open all six apps.', 6],
     ['cv', 'Recruiter mode', 'Open the Resume.'],
     ['cert', 'Certified', 'Preview a certificate.'],
-    ['habits', 'Highly effective', 'Explore all six habits in 7HHEP.EXE.'],
+    ['habits', 'Highly effective', 'Explore all seven habits in 7HHEP.EXE.'],
     ['game', 'Player one', 'Launch KPC GAME.'],
     ['level', 'Level up', 'Clear a level in KPC GAME.'],
     ['zone', 'Zone master', 'Clear the first zone of KPC GAME.'],

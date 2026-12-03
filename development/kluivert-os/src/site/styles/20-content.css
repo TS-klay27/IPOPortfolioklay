@@ -199,11 +199,11 @@
 .hx-journey{margin-top:auto;padding:14px;border-radius:12px;border:1px solid var(--line);background:rgba(7,26,31,.7)}
 .hx-jh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:600 10.5px/1 var(--mono);letter-spacing:.16em;color:var(--muted)}
 .hx-jh b{font:700 13px/1 var(--mono);letter-spacing:.04em;color:var(--text)}
-.hx-jbar{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:12px 0 7px}
+.hx-jbar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0 7px}
 .hx-jbar i{height:5px;border-radius:5px;background:rgba(42,199,201,.14);transition:background .5s,box-shadow .5s}
 .hx-jbar i.seen{background:linear-gradient(90deg,var(--accent),var(--hx-glow))}
 .hx-jbar i.cur{box-shadow:0 0 0 1px rgba(95,243,230,.8),0 0 12px rgba(95,243,230,.55)}
-.hx-jlab{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:10px;font:600 10.5px/1 var(--mono);color:var(--muted)}
+.hx-jlab{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:10px;font:600 10.5px/1 var(--mono);color:var(--muted)}
 .hx-jnote{margin:0;font:500 11.5px/1.45 var(--sans);color:var(--muted)}
 
 /* ---------- Main scroller and view transitions ---------- */
