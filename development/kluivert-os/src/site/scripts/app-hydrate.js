@@ -149,88 +149,34 @@
         $('.hx-lv-art', lv).addEventListener('click', toggle);
       });
 
-      // --- Habit 07: Sharpen the Saw — weekly care for four dimensions, saved in this browser only ---
+      // --- Habit 07: Sharpen the Saw — four dimensions around one circular saw (read-only: nothing to fill in) ---
       starField($('.hx-sstars', shell), 46, 300);
-      const saw = $('.hx-saw', root), segs = $('.hx-ring-segs', saw), hits = $('.hx-ring-hits', saw), teeth = $('.hx-ring-teeth', saw);
+      try { localStorage.removeItem('kos-7hhep-saw'); } catch (_) {}   // data from the earlier weekly tracker, no longer used
+      const saw = $('.hx-saw', root), ring = $('.hx-ring', saw), segs = $('.hx-ring-segs', saw), hits = $('.hx-ring-hits', saw);
       { // the circular saw: 44 teeth around the hub
         let d = ''; const N = 44;
         for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + .55) / N * Math.PI * 2, a2 = (i + 1) / N * Math.PI * 2; d += `${i ? 'L' : 'M'}${(98 * Math.cos(a0)).toFixed(2)} ${(98 * Math.sin(a0)).toFixed(2)}L${(113 * Math.cos(a1)).toFixed(2)} ${(113 * Math.sin(a1)).toFixed(2)}L${(98 * Math.cos(a2)).toFixed(2)} ${(98 * Math.sin(a2)).toFixed(2)}`; }
-        add(teeth, 'path', { d: d + 'Z', fill: '#0c2a30', stroke: 'rgba(95,243,230,.45)', 'stroke-width': '1' });
+        add($('.hx-ring-teeth', saw), 'path', { d: d + 'Z', fill: '#0c2a30', stroke: 'rgba(95,243,230,.45)', 'stroke-width': '1' });
       }
-      // One segment per activity: physical top-left, social bottom-left, mental top-right, spiritual bottom-right (like the cards).
+      // Three segments per dimension, laid out like the cards: physical top-left, social bottom-left, mental top-right, spiritual bottom-right.
       const QUAD = { m: -90, v: 0, s: 90, p: 180 }, COL = { p: '#8ff0bd', s: '#ffd58f', m: '#5ff3e6', v: '#c4adff' };
       const arc = (r, a, b) => { const x = t => (r * Math.cos(t * Math.PI / 180)).toFixed(2), y = t => (r * Math.sin(t * Math.PI / 180)).toFixed(2); return `M${x(a)} ${y(a)}A${r} ${r} 0 0 1 ${x(b)} ${y(b)}`; };
-      for (const k in QUAD) {
-        for (let i = 0; i < 3; i++) { const a = QUAD[k] + 5 + i * 27.5; add(segs, 'path', { d: arc(80, a, a + 23), class: 'seg', 'data-act': k + (i + 1), style: `--c:${COL[k]}` }); }
-        const a = QUAD[k], w = `M0 0L${(118 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(118 * Math.sin(a * Math.PI / 180)).toFixed(1)}${arc(118, a, a + 90).replace(/^M[^A]+/, '')}Z`;
-        add(hits, 'path', { d: w, 'data-dim': k, class: 'hit' });
+      let n = 0;
+      for (const k of ['m', 'v', 's', 'p']) {
+        for (let i = 0; i < 3; i++) { const a = QUAD[k] + 5 + i * 27.5; add(segs, 'path', { d: arc(80, a, a + 23), class: 'seg', 'data-dim': k, style: `--c:${COL[k]};--d:${(n++ * .09).toFixed(2)}s` }); }
+        const a = QUAD[k];
+        add(hits, 'path', { d: `M0 0L${(118 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(118 * Math.sin(a * Math.PI / 180)).toFixed(1)}${arc(118, a, a + 90).replace(/^M[^A]+/, '')}Z`, 'data-dim': k, class: 'hit' });
       }
-      const H7 = 'kos-7hhep-saw';
-      const isoWeek = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), n = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return { id: `${y}-W${String(n).padStart(2, '0')}`, n }; };
-      const load = () => { let s; try { s = JSON.parse(localStorage.getItem(H7)) || {}; } catch (_) { s = {}; } return { weeks: s.weeks && typeof s.weeks === 'object' ? s.weeks : {}, log: Array.isArray(s.log) ? s.log : [] }; };
-      let st = load(); const wk = isoWeek(new Date());
-      const week = () => (st.weeks[wk.id] = st.weeks[wk.id] || { done: [], note: '' });
-      const save = () => { try { localStorage.setItem(H7, JSON.stringify(st)); } catch (_) {} };
-      const boxes = $$('input[data-act]', saw), cards = $$('.hx-dim', saw);
-      $('[data-h7="wk"]', saw).textContent = String(wk.n).padStart(2, '0');
-      const paintSaw = () => {
-        const done = new Set((st.weeks[wk.id] || {}).done || []);
-        boxes.forEach(b => { b.checked = done.has(b.dataset.act); b.closest('li').classList.toggle('on', b.checked); });
-        $$('.seg', segs).forEach(s => s.classList.toggle('on', done.has(s.dataset.act)));
-        cards.forEach(c => { $('[data-h7="dim"]', c).textContent = $$('input:checked', c).length; });
-        $('[data-h7="week"]', saw).textContent = done.size;
-        $('[data-h7="total"]', saw).textContent = Object.values(st.weeks).reduce((n, w) => n + ((w && w.done) || []).length, 0);
-      };
-      // Cards: the reflection and this week's checklist open like Habit 03's levels.
-      cards.forEach(card => {
-        const b = $('.hx-dim-btn', card), label = $('span', b), closed = label.textContent, inner = $('#' + b.getAttribute('aria-controls'), card);
-        card.h7open = open => { b.setAttribute('aria-expanded', String(open)); card.classList.toggle('open', open); inner.inert = !open; label.textContent = open ? label.dataset.openLabel : closed; };
-        b.addEventListener('click', () => card.h7open(b.getAttribute('aria-expanded') !== 'true'));
-        card.h7open(false);
-      });
+      // Pointing at a card (or a quarter of the saw) highlights that dimension on both.
+      const focus = k => { if (k) ring.dataset.focus = k; else delete ring.dataset.focus; $$('.hx-dim', saw).forEach(c => c.classList.toggle('lit', c.dataset.dim === k)); };
+      $$('.hx-dim', saw).forEach(c => { c.addEventListener('pointerenter', () => focus(c.dataset.dim)); c.addEventListener('pointerleave', () => focus(null)); });
+      hits.addEventListener('pointerover', e => { const h = e.target.closest('[data-dim]'); if (h) focus(h.dataset.dim); });
+      hits.addEventListener('pointerleave', () => focus(null));
       hits.addEventListener('click', e => {
-        const h = e.target.closest('[data-dim]'); if (!h) return; const card = $(`.hx-dim[data-dim="${h.dataset.dim}"]`, saw);
-        card.h7open(true); card.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'nearest' });
+        const h = e.target.closest('[data-dim]'); if (!h) return;
+        const card = $(`.hx-dim[data-dim="${h.dataset.dim}"]`, saw); card.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
       });
-      saw.addEventListener('change', e => {
-        const b = e.target.closest('input[data-act]'); if (!b) return;
-        const w = week(), s = new Set(w.done); if (b.checked) s.add(b.dataset.act); else s.delete(b.dataset.act); w.done = [...s]; save(); paintSaw();
-      });
-      // Weekly reflection: one note per week, saved as it is written; earlier weeks stay readable.
-      const note = $('[data-h7="note"]', root), saved = $('[data-h7="saved"]', root), past = $('[data-h7="past"]', root);
-      const paintPast = () => {
-        const ul = $('ul', past); ul.textContent = '';
-        Object.keys(st.weeks).filter(id => id !== wk.id && st.weeks[id] && st.weeks[id].note).sort().reverse().forEach(id => {
-          const li = document.createElement('li'), t = document.createElement('b'), p = document.createElement('p');
-          t.textContent = id.replace('-W', ' · W'); p.textContent = st.weeks[id].note; li.append(t, p); ul.append(li);
-        });
-        past.hidden = !ul.children.length;
-      };
-      let nt = 0;
-      note.addEventListener('input', () => { clearTimeout(nt); saved.textContent = '…'; nt = setTimeout(() => { week().note = note.value.slice(0, 2000); save(); saved.textContent = 'Saved'; }, 450); });
-      // Improvements: newest first, plain text only.
-      const form = $('[data-h7="form"]', root), entry = $('input', form), log = $('[data-h7="log"]', root), empty = $('[data-h7="empty"]', root);
-      const paintLog = () => {
-        if (!log.isConnected) return;
-        log.textContent = '';
-        st.log.forEach((it, i) => {
-          const li = document.createElement('li'), d = document.createElement('time'), p = document.createElement('span'), x = document.createElement('button');
-          d.dateTime = new Date(it.t).toISOString(); d.textContent = new Date(it.t).toLocaleDateString(I18n.locale, { day: 'numeric', month: 'short' });
-          p.textContent = it.text; x.type = 'button'; x.className = 'hx-x'; x.dataset.i = i; x.setAttribute('aria-label', I18n.t('Remove')); x.innerHTML = '<svg class="i"><use href="#i-close"/></svg>';
-          li.append(d, p, x); log.append(li);
-        });
-        empty.hidden = st.log.length > 0;
-      };
-      form.addEventListener('submit', e => { e.preventDefault(); const v = entry.value.trim().slice(0, 160); if (!v) return; st.log.unshift({ t: Date.now(), text: v }); st.log = st.log.slice(0, 60); save(); entry.value = ''; paintLog(); });
-      log.addEventListener('click', e => { const x = e.target.closest('.hx-x'); if (!x) return; st.log.splice(+x.dataset.i, 1); save(); paintLog(); });
-      I18n.sub(paintLog);
-      $('[data-h7="clear"]', root).addEventListener('click', () => {
-        if (!confirm(I18n.t('Clear the checklist, the reflections and the improvements saved in this browser?'))) return;
-        try { localStorage.removeItem(H7); } catch (_) {}
-        st = load(); note.value = ''; saved.textContent = ''; paintSaw(); paintPast(); paintLog();
-      });
-      note.value = (st.weeks[wk.id] || {}).note || '';
-      paintSaw(); paintPast(); paintLog();
       paint(0);
     }
     if (k === 'contact') body.addEventListener('click', e => {
