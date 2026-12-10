@@ -226,13 +226,24 @@ const Room = (() => {
   let zoom = 1, fk = 0, act = 0, anim = null, down = null, onMonitorCb = () => {};
   const v = (x, y, z) => ({ x, y, z });
   // Playful objects: while one of these runs the room is drawn live; at rest the cached layer is identical to before.
-  let objHover = null, rot = null, chairT0 = 0; const fxUntil = { city: 0, chair: 0 };
-  const effects = () => { const n = performance.now(); return n < fxUntil.city || n < fxUntil.chair; };
+  let objHover = null, rot = null, chairT0 = 0; const fxUntil = { city: 0, chair: 0, router: 0 };
+  const effects = () => { const n = performance.now(); return n < fxUntil.city || n < fxUntil.chair || n < fxUntil.router; };
 
   /* ---- Projection & primitives (original) ---- */
   function p(a) { if (rot) { const dx = a.x - rot.cx, dz = a.z - rot.cz, c = Math.cos(rot.a), sn = Math.sin(rot.a); a = { x: rot.cx + dx * c - dz * sn, y: a.y, z: rot.cz + dx * sn + dz * c }; } return { x: w / 2 + (a.x * Math.cos(yaw) - a.z * Math.sin(yaw)) * s, y: h * cy0 + ((a.x * Math.sin(yaw) + a.z * Math.cos(yaw)) * .47 - a.y * .9) * s }; }
-  function poly(points, color, stroke) { ctx.beginPath(); points.map(p).forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fillStyle = color; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = .7; ctx.stroke(); } }
-  function line(a, b, color, width = 1) { const c = p(a), d = p(b); ctx.save(); ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); ctx.restore(); }
+  // hq: the high-quality finish (shaded faces, edge highlights, neon glow). Only on while the cached layer is drawn,
+  // so it costs nothing per frame; live frames (rotating the room, short effects) use the flat style.
+  let hq = false, hqLive = false;   // hqLive: per-frame pieces over the cache keep the shading but skip the glow, which the cache already holds
+  const NEON = new Set(['#22f0d0', '#8b70ff', '#a78bfa', '#9b7cff']);
+  function shade(hex, f) { if (typeof hex !== 'string' || hex.length !== 7 || hex[0] !== '#') return null; const n = parseInt(hex.slice(1), 16), k = v2 => Math.max(0, Math.min(255, Math.round(v2 * f))); return `rgb(${k(n >> 16 & 255)},${k(n >> 8 & 255)},${k(n & 255)})`; }
+  function poly(points, color, stroke, side) {
+    const q = points.map(p); ctx.beginPath(); q.forEach((o, i) => i ? ctx.lineTo(o.x, o.y) : ctx.moveTo(o.x, o.y)); ctx.closePath();
+    let fill = color;
+    if (hq && side) { const lite = shade(color, 1.18), dark = shade(color, .6); if (lite) { let y0 = 1e9, y1 = -1e9; for (const o of q) { if (o.y < y0) y0 = o.y; if (o.y > y1) y1 = o.y; } const g = ctx.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, lite); g.addColorStop(1, dark); fill = g; } }
+    ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = .7; ctx.stroke(); }
+  }
+  function line(a, b, color, width = 1) { const c = p(a), d = p(b); ctx.save(); ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.strokeStyle = color; ctx.lineWidth = width; if (hq && !hqLive && NEON.has(color)) { ctx.shadowColor = color; ctx.shadowBlur = Math.max(7, width * 6); ctx.stroke(); ctx.shadowBlur = 0; ctx.globalAlpha = .9; ctx.strokeStyle = '#d9fffa'; ctx.lineWidth = Math.max(.6, width * .35); } ctx.stroke(); ctx.restore(); }
+  function edge(a, b, alpha) { const c = p(a), d = p(b); ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.strokeStyle = `rgba(225,240,255,${alpha})`; ctx.lineWidth = .9; ctx.stroke(); }
   const colors = { top: '#275b58', left: '#123737', right: '#1b4544' };
   function box(x, y, z, dx, dy, dz, c = colors) {
     if (typeof c === 'string') c = { top: c, left: c, right: c };
@@ -244,7 +255,9 @@ const Room = (() => {
       [[b, c1, c.right], [c1, d, c.left], [d, a, c.right], [a, b, c.left]].forEach(([m, n, col]) => { const f = [m, n, up(n), up(m)]; if (Math.sign(area(f)) === ref) poly(f, col); });
       poly([up(a), up(b), up(c1), up(d)], c.top); return;
     }
-    poly([b, c1, up(c1), up(b)], c.right); poly([c1, d, up(d), up(c1)], c.left); poly([up(a), up(b), up(c1), up(d)], c.top);
+    poly([b, c1, up(c1), up(b)], c.right, null, true); poly([c1, d, up(d), up(c1)], c.left, null, true); poly([up(a), up(b), up(c1), up(d)], c.top);
+    // crisp lit edges on everything bigger than a keycap: the top rim and the corner facing the camera
+    if (hq && dx * dz > .03 && dy > .02) { edge(up(b), up(c1), .1); edge(up(c1), up(d), .1); edge(c1, up(c1), .07); }
   }
   function plane(origin, u, z, draw) { const a = p(origin), b = p(v(origin.x + u.x, origin.y + u.y, origin.z + u.z)), c = p(v(origin.x + z.x, origin.y + z.y, origin.z + z.z)); ctx.save(); ctx.transform(b.x - a.x, b.y - a.y, c.x - a.x, c.y - a.y, a.x, a.y); draw(); ctx.restore(); }
   function front(x, y, z, width, height, draw) { plane(v(x, y, z), v(width, 0, 0), v(0, -height, 0), draw); }
@@ -255,7 +268,9 @@ const Room = (() => {
   /* ---- Room shell (original, with material & light passes) ---- */
   function floor() {
     const shadow = ctx.createRadialGradient(w / 2, h * .65, 0, w / 2, h * .65, s * 9); shadow.addColorStop(0, '#00d8d022'); shadow.addColorStop(1, '#00101400'); ctx.fillStyle = shadow; ctx.fillRect(0, 0, w, h);
+    if (hq) { const c = p(v(0, -.35, 1.2)), g = ctx.createRadialGradient(c.x, c.y + s * .9, s, c.x, c.y + s * .9, s * 8.5); g.addColorStop(0, 'rgba(0,4,8,.55)'); g.addColorStop(1, 'rgba(0,4,8,0)'); ctx.save(); ctx.translate(c.x, c.y + s * .9); ctx.scale(1, .42); ctx.translate(-c.x, -(c.y + s * .9)); ctx.fillStyle = g; ctx.fillRect(c.x - s * 9, c.y + s * .9 - s * 9, s * 18, s * 18); ctx.restore(); }
     box(0, -.35, 0, 11.8, .35, 10.6, { top: '#343b50', left: '#101827', right: '#202a3d' });
+    if (hq) { line(v(-5.9, -.35, 5.3), v(5.9, -.35, 5.3), 'rgba(95,243,230,.28)', 1.2); line(v(5.9, -.35, 5.3), v(5.9, -.35, -5.3), 'rgba(95,243,230,.28)', 1.2); }
     // Material: engineered wood planks with staggered joints.
     plane(v(-5.9, 0, -5.3), v(11.8, 0, 0), v(0, 0, 10.6), () => {
       const n = 18;
@@ -276,8 +291,8 @@ const Room = (() => {
     plane(v(-5.749, 4.6, -5.3), v(0, 0, 10.6), v(0, -4.6, 0), () => { const g = ctx.createLinearGradient(0, 0, 0, 1); g.addColorStop(0, 'rgba(3,8,18,.38)'); g.addColorStop(.65, 'rgba(3,8,18,0)'); g.addColorStop(1, 'rgba(34,240,208,.06)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1, 1); });
     line(v(-5.71, .18, -5.05), v(-5.71, .18, 5.05), '#22f0d0', 2);
     line(v(-5.71, 4.58, -5.05), v(-5.71, .15, -5.05), '#8b70ff', 1.5);
-    line(v(-5.8, .12, -5.12), v(5.7, .12, -5.12), '#22f0d0', 2);
-    line(v(5.7, .12, -5.1), v(5.7, .12, 5.2), '#22f0d0', 2);
+    line(v(-5.8, .12, -5.12), v(4.3, .12, -5.12), '#22f0d0', 2);
+    line(v(5.7, .12, -1.6), v(5.7, .12, 5.2), '#22f0d0', 2);
     // Large dark window with a stylised neon skyline.
     plane(v(-5.66, 3.75, 4.95), v(0, 0, -3.33), v(0, -3.28, 0), () => {
       ctx.fillStyle = '#071522'; ctx.fillRect(0, 0, 1, 1);
@@ -331,7 +346,7 @@ const Room = (() => {
     box(-2.7, .08, -1.75, 3.65, .55, 5.95, { top: '#171e31', left: '#090f1d', right: '#10172a' });
     box(-2.7, .63, -1.75, 3.54, .32, 5.84, { top: '#34466f', left: '#1a2949', right: '#27375c' });
     box(-2.7, .95, -1.06, 3.56, .12, 4.35, { top: '#293a60', left: '#172544', right: '#202f51' });
-    plane(v(-4.48, 1.077, -3.235), v(3.56, 0, 0), v(0, 0, 4.35), () => { ctx.fillStyle = '#25365d'; ctx.fillRect(0, 0, 1, 1); for (let r = 0; r < 13; r++) { ctx.fillStyle = r % 2 ? '#314775' : '#1a2b50'; ctx.fillRect(0, r / 13, 1, 1 / 13 + .002); ctx.strokeStyle = '#6078a6'; ctx.lineWidth = .008; ctx.beginPath(); ctx.moveTo(0, r / 13); ctx.lineTo(1, r / 13); ctx.stroke(); } const g = ctx.createLinearGradient(0, 0, 1, 0); g.addColorStop(0, 'rgba(0,0,0,.18)'); g.addColorStop(.5, 'rgba(255,255,255,.03)'); g.addColorStop(1, 'rgba(0,0,0,.12)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1, 1); });
+    plane(v(-4.48, 1.077, -3.235), v(3.56, 0, 0), v(0, 0, 4.35), () => { const d = ctx.createLinearGradient(0, 0, 1, 1); d.addColorStop(0, '#3b3f86'); d.addColorStop(.55, '#2c4f86'); d.addColorStop(1, '#1f5a6e'); ctx.fillStyle = d; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(0, 0, 1, .12); ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = .012; for (const [y, k] of [[.3, .05], [.52, -.04], [.74, .06]]) { ctx.beginPath(); ctx.moveTo(.04, y); ctx.bezierCurveTo(.35, y + k, .65, y - k, .96, y + k * .5); ctx.stroke(); } ctx.strokeStyle = 'rgba(34,240,208,.35)'; ctx.lineWidth = .01; ctx.strokeRect(.03, .015, .94, .97); const g = ctx.createLinearGradient(0, 0, 1, 0); g.addColorStop(0, 'rgba(0,0,0,.2)'); g.addColorStop(.5, 'rgba(255,255,255,.03)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1, 1); });
     box(-2.7, .06, -4.76, 3.9, 1.65, .28, { top: '#242d43', left: '#101827', right: '#19243a' });
     line(v(-4.55, 1.12, -4.55), v(-.85, 1.12, -4.55), '#22f0d0', 1.5);
     for (const x of [-3.6, -1.83]) box(x, .95, -3.94, 1.62, .28, 1.12, { top: '#aebbd1', left: '#687b9c', right: '#899ab7' });
@@ -426,6 +441,13 @@ const Room = (() => {
     for (const x of [-.7, .7]) box(x, 1.15, 1.31, .17, 1.45, .07, '#5c6d91');
     box(0, 2.48, 1.32, .68, .19, .08, '#22f0d0');
     for (const x of [-.92, .92]) { box(x, 1.14, 1.85, .1, .38, .1, '#18243b'); box(x, 1.5, 1.85, .22, .12, .83, '#34466f'); }
+    // headphones hanging over the headrest (they spin with the chair)
+    box(.38, 2.46, .99, .28, .32, .1, { top: '#2a344d', left: '#0d1524', right: '#1c2538' });
+    { const f = p(v(.38, 2.8, .99)), k = p(v(.38, 2.8, 1.37)), t = p(v(.38, 3.12, 1.18));
+      ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#3a4766'; ctx.lineWidth = Math.max(2, s * .07); ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.quadraticCurveTo(t.x, t.y, k.x, k.y); ctx.stroke();
+      ctx.strokeStyle = '#22f0d0'; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(f.x, f.y - 1); ctx.quadraticCurveTo(t.x, t.y - 1, k.x, k.y - 1); ctx.stroke(); ctx.restore(); }
+    box(.38, 2.46, 1.37, .28, .32, .1, { top: '#2a344d', left: '#0d1524', right: '#1c2538' });
+    box(.38, 2.56, 1.43, .16, .14, .02, '#22f0d0');
   }
   function storage() {
     box(5.02, 0, -3.3, 1.28, 2.15, 3.1, { top: '#202b42', left: '#0b1220', right: '#111a2d' });
@@ -438,7 +460,7 @@ const Room = (() => {
     trophy();
     box(4.99, 0, -.55, 1.3, 1.65, 1.8, { top: '#252f48', left: '#0b1220', right: '#141d32' });
     for (let row = 0; row < 3; row++) { box(4.95, .22 + row * .44, -.55, 1.28, .06, 1.76, '#3b4866'); for (let k = 0; k < 2; k++) box(4.65, .3 + row * .44, -1.02 + k * .8, .66, .18, .36, '#899ab7'); }
-    box(4.92, 1.65, -.55, .8, .55, 1.0, { top: '#66c5e5', left: '#397aab', right: '#4e9dc6' }); box(4.48, 1.7, -.55, .08, .28, .61, '#d9e8f4'); box(4.85, 2.2, -.55, .21, .19, .27, '#66c5e5');
+    router();
   }
   /* ---- Finishing: contact shading, poster, door light, trophy ---- */
   function edgeShade() {
@@ -468,6 +490,11 @@ const Room = (() => {
     box(5.24, 4.03, -2.02, .07, .16, .07, '#d9b54a');
     box(5.24, 4.19, -2.02, .26, .22, .26, { top: '#ffe39a', left: '#b8902f', right: '#d9b54a' });
   }
+  function router() {   // a small network router on the cabinet: IT systems & networks
+    box(4.95, 1.65, -.55, .82, .2, 1.32, { top: '#34446a', left: '#121c30', right: '#1c2944' });
+    line(v(4.55, 1.86, -1.19), v(4.55, 1.86, .09), '#22f0d0', 1.2);
+    for (const z of [-1.02, -.55, -.08]) { box(5.22, 1.85, z, .05, .72, .05, '#3a4766'); box(5.22, 2.55, z, .08, .05, .08, '#5c6d91'); }
+  }
   /* ---- Personal touches (static, cached with the room) ---- */
   function rug() {
     plane(v(-2.45, .006, 1.0), v(4.85, 0, 0), v(0, 0, 4.15), () => {   // under the desk and the chair
@@ -492,25 +519,30 @@ const Room = (() => {
       ctx.restore(); ctx.fillStyle = '#22f0d0'; ctx.beginPath(); ctx.arc(.5, .06, .045, 0, 7); ctx.fill();
     });
   }
-  function plant() {   // potted plant in the back corner
-    box(1.4, 0, -4.6, .6, .62, .6, { top: '#3a4766', left: '#151d31', right: '#222c45' });
-    box(1.4, .62, -4.6, .5, .02, .5, '#2a1f1a');
-    const c = p(v(1.4, .7, -4.6)), L = [[-.95, .55, '#1f6b55'], [-.45, .75, '#2f8f6f'], [.05, .85, '#3fae84'], [.5, .7, '#2f8f6f'], [.95, .5, '#1f6b55'], [-.2, .95, '#43c08f'], [.3, .9, '#36a07a']];
+  function plant() {   // potted plant on the floor by the window
+    box(-5.15, 0, 4.55, .6, .62, .6, { top: '#3a4766', left: '#151d31', right: '#222c45' });
+    box(-5.15, .62, 4.55, .5, .02, .5, '#2a1f1a');
+    const c = p(v(-5.15, .7, 4.55)), L = [[-.95, .55, '#1f6b55'], [-.45, .75, '#2f8f6f'], [.05, .85, '#3fae84'], [.5, .7, '#2f8f6f'], [.95, .5, '#1f6b55'], [-.2, .95, '#43c08f'], [.3, .9, '#36a07a']];
     ctx.save(); ctx.translate(c.x, c.y);
     for (const [a, len, col] of L) { ctx.save(); ctx.rotate(a * .9); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -len * s * .55, s * .13, len * s * .55, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(4,20,16,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -len * s * 1.05); ctx.stroke(); ctx.restore(); }
     ctx.restore();
   }
   function deskItems() {
-    // headphones resting on the desk, right of the monitor
-    box(1.7, 1.9, 4.5, .2, .11, .26, { top: '#2a344d', left: '#111827', right: '#1c2538' });
-    box(2.1, 1.9, 4.5, .2, .11, .26, { top: '#2a344d', left: '#111827', right: '#1c2538' });
-    const a = p(v(1.7, 2.01, 4.5)), b = p(v(2.1, 2.01, 4.5));
-    ctx.save(); ctx.strokeStyle = '#3a4766'; ctx.lineWidth = Math.max(2, s * .07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - s * .3, b.x, b.y); ctx.stroke();
-    ctx.strokeStyle = '#22f0d0'; ctx.lineWidth = Math.max(1, s * .02); ctx.beginPath(); ctx.moveTo(a.x, a.y - 1); ctx.quadraticCurveTo((a.x + b.x) / 2, Math.min(a.y, b.y) - s * .3 - 1, b.x, b.y - 1); ctx.stroke(); ctx.restore();
     // coffee mug
     box(2.75, 1.9, 3.18, .22, .26, .22, { top: '#cfd8e8', left: '#7c88a2', right: '#a5aec5' });
     box(2.75, 2.155, 3.18, .17, .008, .17, '#3b2a22');
     box(2.75, 1.97, 3.33, .05, .13, .07, '#a5aec5');
+  }
+  // Router status LEDs: a calm blink; a burst while it is being pinged.
+  function routerLeds() {
+    const fast = performance.now() < fxUntil.router;
+    for (let i = 0; i < 6; i++) {
+      const q = p(v(4.66, 1.86, -1.05 + i * .2)), on = Math.sin(time * (fast ? 16 : 2.4) + i * 1.9) > (fast ? -.2 : .15);
+      ctx.fillStyle = on ? (i % 3 === 2 ? '#8ff0bd' : '#5ff3e6') : 'rgba(95,243,230,.18)';
+      ctx.shadowColor = '#5ff3e6'; ctx.shadowBlur = on ? 6 : 0;
+      ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(1.2, s * .03), 0, 7); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
   }
   // Steam from the mug (drawn each frame; still when motion is reduced).
   function steam() {
@@ -526,7 +558,7 @@ const Room = (() => {
   function pool(pt, r, rgba) { const c = p(pt); const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r); g.addColorStop(0, rgba); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(c.x - r, c.y - r, r * 2, r * 2); }
   function drawStatic() {
     floor();
-    const objects = [{ x: -2.7, z: -1.75, f: bed }, { x: 5.02, z: -2.2, f: storage }, { x: 1.4, z: -4.6, f: plant }, { x: 0, z: 1.85, f: chair }, { x: 0, z: 3.95, f: desk }];
+    const objects = [{ x: -2.7, z: -1.75, f: bed }, { x: 5.02, z: -2.2, f: storage }, { x: -5.15, z: 4.55, f: plant }, { x: 0, z: 1.85, f: chair }, { x: 0, z: 3.95, f: desk }];
     objects.sort((a, b) => (a.x - b.x) * Math.sin(yaw) + (a.z - b.z) * Math.cos(yaw)).forEach(o => o.f());
     ctx.save(); ctx.globalCompositeOperation = 'screen';
     pool(v(-4.6, .2, 3.2), s * 3.6, 'rgba(70,110,255,.10)');
@@ -547,6 +579,7 @@ const Room = (() => {
     chair: { b: [-1.0, 1.0, 0, 2.96, 1.0, 2.7], top: v(0, 3.1, 1.5), c: v(0, 1.4, 1.85), label: 'SPIN THE CHAIR' },
     bed: { b: [-4.65, -.75, 0, 1.9, -4.95, 1.25], top: v(-2.7, 2.2, -2.6), c: v(-2.7, 1, -1.75), label: 'REST · Z Z Z' },
     window: { b: [-5.7, -5.6, .47, 3.75, 1.62, 4.95], top: v(-5.66, 4.1, 3.3), c: v(-5.66, 2.1, 3.3), label: 'NIGHT CITY' },
+    router: { b: [4.5, 5.4, 1.6, 2.65, -1.25, .15], top: v(4.95, 3.0, -.55), c: v(4.95, 1.9, -.55), label: 'PING THE ROUTER' },
   };
   // In front of the chair and the window, these block them: desk top with its legs, the PC tower, the monitor's back.
   const BLOCK = [[-3.2, 3.2, 0, 1.88, 2.85, 5.05], [-3.15, -2.29, 1.87, 3.66, 3.34, 4.76], [-1.15, 1.91, 2.2, 3.94, 4.4, 4.8]];
@@ -560,7 +593,7 @@ const Room = (() => {
   function inside(poly, x, y) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; }
   function hitObj(x, y) {
     if (zoom > 1.01 || act > 0 || BLOCK.some(bb => inside(hull(bb), x, y))) return null;
-    for (const k of ['chair', 'bed', 'window']) if (inside(hull(OBJ[k].b), x, y)) return k;
+    for (const k of ['chair', 'router', 'bed', 'window']) if (inside(hull(OBJ[k].b), x, y)) return k;
     return null;
   }
   function objGlow() {
@@ -589,7 +622,7 @@ const Room = (() => {
     const key = [canvas.width, canvas.height, yaw.toFixed(4)].join(':'); if (key === layerKey) return;
     layerKey = key; layer.width = canvas.width; layer.height = canvas.height;
     const main = ctx, t0 = time, h0 = hover, a0 = act; ctx = layer.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-    time = 0; hover = false; act = 0; drawStatic(); time = t0; hover = h0; act = a0; ctx = main;
+    time = 0; hover = false; act = 0; hq = true; try { drawStatic(); } finally { hq = false; } time = t0; hover = h0; act = a0; ctx = main;
   }
   function render() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -599,9 +632,9 @@ const Room = (() => {
     ctx.save();
     if (zoom > 1.0005) { const F = focusPoint(); ctx.translate(w / 2, h / 2); ctx.scale(zoom, zoom); ctx.translate(-F.x, -F.y); }
     ctx.translate(fx, fy);
-    if (!live) { ensureLayer(); ctx.drawImage(layer, 0, 0, w, h); monitorFaces(); fanPanel(); deskTail(); }
+    if (!live) { ensureLayer(); ctx.drawImage(layer, 0, 0, w, h); hq = hqLive = true; try { monitorFaces(); fanPanel(); deskTail(); } finally { hq = hqLive = false; } }
     else drawStatic();
-    steam(); cityLife();
+    steam(); cityLife(); routerLeds();
     glow(); objGlow();
     ctx.restore();
     if (act > 0) { // the room dims around the activating screen
@@ -711,6 +744,7 @@ const Room = (() => {
     Ach.step('curious', k); const now = performance.now(), move = Motion.on();
     if (k === 'bed') { zzz(); toast(I18n.t(NAP[napI++ % NAP.length])); }
     else if (k === 'window') { toast(I18n.t('The city never sleeps 🌃')); if (move) { fxUntil.city = now + 3200; last = now; wake(); } }
+    else if (k === 'router') { toast(I18n.t('Ping kluivert.local · 4/4 packets received ✔')); if (move) { fxUntil.router = now + 1800; last = now; wake(); } }
     else if (k === 'chair') { toast(I18n.t('Wheee! 🌀')); if (move && now > fxUntil.chair) { chairT0 = now; fxUntil.chair = now + 1150; last = now; wake(); } }
   }
   $$('#room-objs button').forEach(b => {
@@ -821,7 +855,7 @@ const Ach = (() => {
   const LIST = [
     ['boot', 'Hello, world', 'Boot KLUIVERT OS.'],
     ['room', 'Welcome home', "Step into Kian's Room."],
-    ['curious', 'Curious', "Play with the bed, the window and the chair in Kian's Room.", 3],
+    ['curious', 'Curious', "Play with the bed, the window, the chair and the router in Kian's Room.", 4],
     ['tour', 'Grand tour', 'Open all six apps.', 6],
     ['cv', 'Recruiter mode', 'Open the Resume.'],
     ['cert', 'Certified', 'Preview a certificate.'],

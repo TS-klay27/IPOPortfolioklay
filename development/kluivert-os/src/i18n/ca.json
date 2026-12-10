@@ -55,6 +55,10 @@
   "Each dimension keeps the saw sharp. If one is forgotten, the whole blade gets dull.": "Cada dimensió manté la serra esmolada. Si se n’oblida una, tota la fulla perd el tall."
  },
  "roomplay": {
+  "PING THE ROUTER": "FES PING AL ROUTER",
+  "Ping the router": "Fer ping al router",
+  "Ping kluivert.local · 4/4 packets received ✔": "Ping kluivert.local · 4/4 paquets rebuts ✔",
+  "Play with the bed, the window, the chair and the router in Kian's Room.": "Juga amb el llit, la finestra, la cadira i el router de Kian's Room.",
   "Things in the room": "Coses de l’habitació",
   "Rest on the bed": "Descansar al llit",
   "Look at the city": "Mirar la ciutat",
@@ -67,8 +71,7 @@
   "Do not disturb: compiling dreams…": "No molestar: compilant somnis…",
   "The city never sleeps 🌃": "La ciutat no dorm mai 🌃",
   "Wheee! 🌀": "Iuuuu! 🌀",
-  "Curious": "Curiós",
-  "Play with the bed, the window and the chair in Kian's Room.": "Juga amb el llit, la finestra i la cadira de Kian's Room."
+  "Curious": "Curiós"
  },
  "fun": {
   "Wake up, Kluivert… 🟩": "Desperta, Kluivert… 🟩",
