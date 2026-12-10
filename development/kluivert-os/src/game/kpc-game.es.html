@@ -401,6 +401,13 @@ body{overflow:hidden}
 .level-grid button .st{position:absolute;left:0;right:0;bottom:4px;font-size:8.5px;line-height:1;letter-spacing:.06em;color:#ffd58f}
 .level-grid button .st i{font-style:normal;color:#2d4152}
 .stars-total{margin:-4px 0 6px;font:800 12px monospace;letter-spacing:.14em;color:#ffd58f}
+
+/* v3.3 — phones: the six top buttons in two rows instead of one clipped row */
+@media(max-width:560px){
+ .shell>.topbar .topactions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;margin:0}
+ .shell>.topbar .topactions .small-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:32px;padding:7px 4px;font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+#guest-play{margin-top:8px}
 </style>
 </head>
 <body>
@@ -456,6 +463,7 @@ body{overflow:hidden}
             <label for="nickname">ESCRIBE TU NOMBRE</label>
             <input id="nickname" name="nickname" maxlength="18" autocomplete="nickname" placeholder="Tu nombre" required>
             <button class="main-cta" type="submit">EMPEZAR A JUGAR ↵</button>
+            <button class="secondary-cta" type="button" id="guest-play">JUGAR COMO INVITADO</button>
           </form>
           <p class="sub">PULSA ENTER PARA EMPEZAR</p>
         </div>
@@ -614,7 +622,7 @@ function playSfx(kind){if(!sfxEnabled)return;switch(kind){case'move':tone(125,.1
 function startMusic(){const ac=ensureAudio();if(!ac||musicNodes)return;const master=ac.createGain(),filter=ac.createBiquadFilter();master.gain.setValueAtTime(.0001,ac.currentTime);master.gain.linearRampToValueAtTime(.075,ac.currentTime+2.2);filter.type='lowpass';filter.frequency.value=720;filter.Q.value=.55;filter.connect(master).connect(ac.destination);const notes=[55,82.41,110],oscs=notes.map((n,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=i===1?'sine':'triangle';o.frequency.value=n;g.gain.value=i===0?.34:i===1?.18:.12;o.connect(g).connect(filter);o.start();return o});const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=.07;lg.gain.value=210;lfo.connect(lg).connect(filter.frequency);lfo.start();musicNodes={master,filter,oscs,lfo};const progression=[[55,82.41,110],[49,73.42,98],[65.41,98,130.81],[58.27,87.31,116.54]];musicStep=0;musicTimer=setInterval(()=>{if(!musicNodes)return;const chord=progression[musicStep++%progression.length];chord.forEach((n,i)=>oscs[i].frequency.setTargetAtTime(n,ac.currentTime,1.7));},7200)}
 function stopMusic(){if(!musicNodes)return;clearInterval(musicTimer);musicTimer=0;const old=musicNodes;musicNodes=null;try{old.master.gain.setTargetAtTime(.0001,audioCtx.currentTime,.22);setTimeout(()=>{try{old.oscs.forEach(o=>o.stop());old.lfo.stop();old.filter.disconnect();old.master.disconnect()}catch(e){}},900)}catch(e){}}
 
-function restore(){state={x:LEVELS[level].start[0],y:LEVELS[level].start[1],o:'s',p:'a',mask:0};history=[];moves=0;anim=null;fallAnim=null;FX.win=null;levelStartedAt=Date.now();drawUI()}
+function restore(){state={x:LEVELS[level].start[0],y:LEVELS[level].start[1],o:'s',p:'a',mask:0};history=[];moves=0;anim=null;fallAnim=null;FX.win=null;FX.hint=null;levelStartedAt=Date.now();drawUI()}
 function loadLevel(index){level=Math.max(0,Math.min(LEVELS.length-1,index));mode='play';anim=null;prepareBoard();restore();resize();save();hideDialog();$('intro-dialog').hidden=true;$('rank-level-select').value=String(level+1);notify(LEVELS[level].world+' · NIVEL '+String(level+1).padStart(2,'0'));playSfx('start');drawUI();refreshLeaderboard();if(!showLevelTutorial(level))canvas.focus({preventScroll:true})}
 function drawUI(){
  let l=LEVELS[level];
@@ -667,7 +675,8 @@ function loseOnHazard(before,a,l,hit){
   const explanation=hazardType==='d'
    ?'La baldosa azul se rompe al contacto, sin importar la orientación del bloque.'
    :'La baldosa naranja solo es segura cuando el bloque está tumbado. Al caer de pie, se activa y pierdes el intento.';
-  showDialog('<div class="mark danger-mark">!</div><h2>HAS PERDIDO</h2><p>'+explanation+'</p><button class="main-cta" id="retry-stage">REINTENTAR NIVEL</button><button class="secondary-cta" id="choose-stage">SELECCIONAR NIVEL</button>');
+  showDialog('<div class="mark danger-mark">!</div><h2>HAS PERDIDO</h2><p>'+explanation+'</p><button class="main-cta" id="undo-error">DESHACER EL ERROR (+1)</button><button class="secondary-cta" id="retry-stage">REINTENTAR NIVEL</button><button class="secondary-cta" id="choose-stage">SELECCIONAR NIVEL</button>');
+  $('undo-error').onclick=()=>{hideDialog();fallAnim=null;mode='play';moves++;drawUI();notify('ERROR DESHECHO (+1 MOVIMIENTO)')};
   $('retry-stage').onclick=()=>loadLevel(level);
   $('choose-stage').onclick=()=>{mode='play';showLevels()};
  },800);
@@ -680,12 +689,12 @@ function act(a){
    if(hit){loseOnHazard(before,a,l,hit);return}
    playSfx('error');
    if(a==='Q'){notify('NO PUEDES CAMBIAR DE FASE SOBRE ESE PUENTE')}
-   else{mode='fall';fallAnim={from:before,direction:a,start:performance.now(),duration:720};setTimeout(()=>{if(mode==='fall')fxShake(4)},300);notify('CAÍDA · REINICIANDO NIVEL');playSfx('fall');drawUI();setTimeout(()=>{if(mode==='fall'){mode='play';restore()}},760)}
+   else{mode='fall';fallAnim={from:before,direction:a,start:performance.now(),duration:720};setTimeout(()=>{if(mode==='fall')fxShake(4)},300);notify('CAÍDA DEL TABLERO');playSfx('fall');drawUI();setTimeout(()=>{if(mode==='fall'){mode='play';fallAnim=null;moves++;drawUI();notify('CAÍDA · VUELVES A LA POSICIÓN ANTERIOR (+1 MOVIMIENTO)')}},760)}
    return;
  }
  if(a==='Q'&&after.p===before.p)return;
  history.push({state:before,moves});
- state=after;moves++;
+ state=after;moves++;FX.hint=null;
  if(a!=='Q'){
    anim={from:before,to:after,primary:transition.primary,direction:a,start:performance.now(),duration:transition.slideDelta?360:transition.portalDest?300:190,slideDelta:transition.slideDelta,portalDest:transition.portalDest};
  }
@@ -736,7 +745,7 @@ function startNewCampaign(){
 }
 
 function undo(){if(mode!=='play'||anim||!history.length)return;let h=history.pop();state={...h.state};moves=h.moves;drawUI();playSfx('undo');notify('ÚLTIMO MOVIMIENTO DESHECHO')}
-function hint(){if(mode!=='play')return;let sol=solve(state,LEVELS[level]);if(!sol){notify('SIN RUTA DESDE ESTA POSICIÓN. USA Z O REINICIA.');return}if(!sol.length){notify('YA ESTÁS EN LA META');return}let labels={up:'↑ ARRIBA',down:'↓ ABAJO',left:'← IZQUIERDA',right:'→ DERECHA',Q:'Q / CAMBIAR POLARIDAD'};notify('SIGUIENTE MOVIMIENTO: '+labels[sol[0]]+' ('+sol.length+' PASOS RESTANTES)')}
+function hint(){if(mode!=='play')return;let sol=solve(state,LEVELS[level]);if(!sol){notify('SIN RUTA DESDE ESTA POSICIÓN. USA Z O REINICIA.');return}if(!sol.length){notify('YA ESTÁS EN LA META');return}if(sol[0]!=='Q'){const nx=nextState(state,sol[0],LEVELS[level]);if(nx)FX.hint={cells:cells(nx),start:performance.now()}}let labels={up:'↑ ARRIBA',down:'↓ ABAJO',left:'← IZQUIERDA',right:'→ DERECHA',Q:'Q / CAMBIAR POLARIDAD'};notify('SIGUIENTE MOVIMIENTO: '+labels[sol[0]]+' ('+sol.length+' PASOS RESTANTES)')}
 
 const TUTORIALS={
  basics:{
@@ -934,6 +943,7 @@ function toggleRankPanel(force){
 
 $('back-portfolio-btn').onclick=()=>{try{if(window.parent!==window&&window.parent.parent?.openPortfolioPage){window.parent.parent.openPortfolioPage('projects');return}}catch(e){}location.href='./index.html#/projects'};
 $('name-form').onsubmit=e=>{e.preventDefault();player=$('nickname').value.trim().slice(0,18)||'JUGADOR';save();loadLevel(level)};
+$('guest-play').onclick=()=>{player='INVITADO';save();loadLevel(level)};
 $('phase-btn').onclick=()=>act('Q');$('undo-btn').onclick=undo;$('hint-btn').onclick=hint;$('reset-btn').onclick=()=>{if(mode==='play'){restore();notify('NIVEL REINICIADO')}};$('levels-btn').onclick=showLevels;$('help-btn').onclick=help;$('rank-toggle-btn').onclick=()=>toggleRankPanel();$('rank-close').onclick=()=>toggleRankPanel(false);$('rank-refresh').onclick=refreshLeaderboard;$('new-campaign-btn').onclick=startNewCampaign;document.querySelectorAll('[data-rank-mode]').forEach(b=>b.onclick=()=>{rankMode=b.dataset.rankMode;refreshLeaderboard()});$('rank-level-select').onchange=()=>refreshLeaderboard();
 $('music-btn').onclick=()=>{musicEnabled=!musicEnabled;$('music-btn').textContent='♫ MÚSICA: '+(musicEnabled?'ON':'OFF');if(musicEnabled)startMusic();else stopMusic()};$('sfx-btn').onclick=()=>{sfxEnabled=!sfxEnabled;$('sfx-btn').textContent='◈ EFECTOS: '+(sfxEnabled?'ON':'OFF');if(sfxEnabled)playSfx('start')};
 $('fullscreen-btn').onclick=()=>{const root=document.querySelector('.shell');if(document.fullscreenElement===root){document.exitFullscreen().catch(()=>{})}else if(!document.fullscreenElement){root.requestFullscreen().catch(()=>notify('PANTALLA COMPLETA NO DISPONIBLE'))}else{document.exitFullscreen().catch(()=>{})}};
@@ -1282,7 +1292,7 @@ function drawHazardBreak(now){
 }
 /* v3.2 — game feel (landing dust, core sparkle, screen shake, hazard flash, victory portal), stars per level
    and a collapsible HUD. Visual and interface only: rules, levels, saves and records are untouched. */
-const FX={parts:[],shake:0,shakeStart:0,flash:null,win:null,last:0};
+const FX={parts:[],shake:0,shakeStart:0,flash:null,win:null,hint:null,last:0};
 // Follows the portfolio's Motion setting when there is one (auto / on / off), otherwise the system's reduced-motion preference.
 function fxOn(){let p='auto';try{p=localStorage.getItem('kos-motion')||'auto'}catch(e){}return p==='on'||(p!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function cellCenter(x,y){return proj(x+.5,y+.5,0)}
@@ -1303,6 +1313,13 @@ function fxPortal(now){
  ctx.fillStyle=g;ctx.fillRect(gx-bw/2,gy-bh,bw,bh);
  ctx.fillStyle='rgba(233,255,251,'+(.5*hold)+')';ctx.fillRect(gx-bw*.12,gy-bh,bw*.24,bh);
  for(let k=0;k<3;k++){const rt=((now-w.start)/1100+k/3)%1;ctx.strokeStyle='rgba(95,243,230,'+((1-rt)*.7*hold)+')';ctx.lineWidth=Math.max(1,2*scale*(1-rt));ctx.beginPath();ctx.ellipse(gx,gy,(8+46*rt)*scale,(4+23*rt)*scale,0,0,Math.PI*2);ctx.stroke()}
+ ctx.restore();
+}
+function fxHint(now){
+ const h=FX.hint;if(!h)return;const t=(now-h.start)/4200;if(t>=1){FX.hint=null;return}
+ const pulse=fxOn()?.5+.5*Math.sin(now*.009):.6,fade=t>.8?(1-t)/.2:1;
+ ctx.save();ctx.globalAlpha=fade;ctx.shadowColor='#5ff3e6';ctx.shadowBlur=(10+12*pulse)*scale;
+ for(const [x,y] of h.cells){const pts=[proj(x,y,0),proj(x+1,y,0),proj(x+1,y+1,0),proj(x,y+1,0)];polygon(quadInset(pts,.9),'rgba(95,243,230,'+(.16+.16*pulse)+')','#9ffcf2',Math.max(1.5,(1.6+1.2*pulse)*scale))}
  ctx.restore();
 }
 function fxDraw(now){
@@ -1333,6 +1350,7 @@ function render(now){
  if(FX.shake){const k=(now-FX.shakeStart)/380;if(k>=1)FX.shake=0;else{const a=FX.shake*(1-k)*(1-k);ctx.translate((Math.random()*2-1)*a,(Math.random()*2-1)*a)}}
  ctx.drawImage(sceneCanvas,0,0,viewportW,viewportH);
  drawHazardPulse(now);if(fallAnim&&fallAnim.hazard)drawHazardBreak(now);
+ fxHint(now);
  l.cores.forEach(coreGem);
  fxPortal(now);
  if(state){

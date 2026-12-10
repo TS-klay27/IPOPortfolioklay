@@ -103,7 +103,7 @@ const M = {
   'REINTENTAR NIVEL': 'RETRY LEVEL',
   'SELECCIONAR NIVEL': 'SELECT LEVEL',
   'NO PUEDES CAMBIAR DE FASE SOBRE ESE PUENTE': "YOU CAN’T SWITCH PHASE ON THAT BRIDGE",
-  'CAÍDA · REINICIANDO NIVEL': 'FALL · RESTARTING LEVEL',
+  'CAÍDA DEL TABLERO': 'FELL OFF THE BOARD',
   "'FRECUENCIA '": "'FREQUENCY '",
   "' ACTIVADA'": "' ACTIVE'",
   'CRYO: DESLIZAMIENTO AUTOMÁTICO': 'CRYO: AUTOMATIC SLIDE',
@@ -255,6 +255,10 @@ const M = {
   // ---- v3.2: stars and HUD toggle ----
   'RUTA ÓPTIMA': 'OPTIMAL ROUTE', '¡RUTA PERFECTA!': 'PERFECT ROUTE!',
   'Mostrar panel': 'Show panel', 'Ocultar panel': 'Hide panel',
+  // ---- v3.3: undo a mistake, guest ----
+  'CAÍDA · VUELVES A LA POSICIÓN ANTERIOR (+1 MOVIMIENTO)': 'FELL OFF · BACK TO YOUR LAST POSITION (+1 MOVE)',
+  'DESHACER EL ERROR (+1)': 'UNDO THE MISTAKE (+1)', 'ERROR DESHECHO (+1 MOVIMIENTO)': 'MISTAKE UNDONE (+1 MOVE)',
+  'JUGAR COMO INVITADO': 'PLAY AS GUEST', "'INVITADO'": "'GUEST'",
 };
 
 const keys = Object.keys(M).sort((a, b) => b.length - a.length);
