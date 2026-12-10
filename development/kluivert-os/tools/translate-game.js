@@ -252,6 +252,9 @@ const M = {
   '>CAMPAÑA<': '>CAMPAIGN<',
   "'CIAN'": "'CYAN'", "'ÁMBAR'": "'AMBER'",
   '>CIAN<': '>CYAN<',
+  // ---- v3.2: stars and HUD toggle ----
+  'RUTA ÓPTIMA': 'OPTIMAL ROUTE', '¡RUTA PERFECTA!': 'PERFECT ROUTE!',
+  'Mostrar panel': 'Show panel', 'Ocultar panel': 'Hide panel',
 };
 
 const keys = Object.keys(M).sort((a, b) => b.length - a.length);
